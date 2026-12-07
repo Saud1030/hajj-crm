@@ -14,6 +14,7 @@ export const MENU: { label: string; href?: string; children?: { label: string; h
   { label: "الحضور والموقع", children: [
     { label: "مراقبة الحضور", href: "/attendance" },
     { label: "الغائبون اليوم", href: "/attendance/absent" },
+    { label: "بقع اليوم", href: "/attendance/map" },
     { label: "مراقبة الموقع", href: "/attendance/locations" },
   ] },
   { label: "المخالفات والجزاءات", href: "/violations" },

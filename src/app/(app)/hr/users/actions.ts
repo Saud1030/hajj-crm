@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { users } from "@/db/schema";
+import { personInCompany } from "@/lib/ownership";
 import { requireRole } from "@/lib/guard";
 import { hashPassword, verifyPassword } from "@/lib/password";
 import type { FormState } from "@/components/ActionForm";
@@ -11,17 +12,18 @@ export async function listUsers() {
   const s = await requireRole("admin");
   return db.select({ id: users.id, name: users.name, email: users.email, role: users.role, active: users.active }).from(users).where(eq(users.companyId, s.companyId));
 }
-export async function createUser(input: { name: string; email: string; password: string; role: "admin" | "data_entry" }) {
+export async function createUser(input: { name: string; email: string; password: string; role: "admin" | "data_entry" | "field"; personId?: string }) {
   const s = await requireRole("admin");
   const email = input.email.trim().toLowerCase();
   if (!email || input.password.length < 8) return { ok: false as const, error: "البريد مطلوب وكلمة المرور 8 أحرف على الأقل" };
+  if (input.role === "field" && (!input.personId || !(await personInCompany(s.companyId, input.personId)))) return { ok: false as const, error: "الحساب الميداني يحتاج شخصاً من الموظفين والمرشدين" };
   const [dup] = await db.select({ id: users.id }).from(users).where(eq(users.email, email));
   if (dup) return { ok: false as const, error: "هذا البريد مسجل مسبقاً" };
-  await db.insert(users).values({ companyId: s.companyId, name: input.name.trim(), email, passwordHash: await hashPassword(input.password), role: input.role });
+  await db.insert(users).values({ companyId: s.companyId, name: input.name.trim(), email, passwordHash: await hashPassword(input.password), role: input.role, personId: input.role === "field" ? input.personId : null });
   return { ok: true as const };
 }
 export async function createUserAction(_p: FormState, fd: FormData): Promise<FormState> {
-  const r = await createUser({ name: String(fd.get("name")), email: String(fd.get("email")), password: String(fd.get("password")), role: fd.get("role") === "admin" ? "admin" : "data_entry" });
+  const r = await createUser({ name: String(fd.get("name")), email: String(fd.get("email")), password: String(fd.get("password")), role: fd.get("role") === "admin" ? "admin" : fd.get("role") === "field" ? "field" : "data_entry", personId: String(fd.get("personId") ?? "") || undefined });
   if (r.ok) revalidatePath("/hr/users");
   return r;
 }

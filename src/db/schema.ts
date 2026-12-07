@@ -11,7 +11,8 @@ export const users = pgTable("users", {
   email: text("email").notNull().unique(),
   passwordHash: text("password_hash").notNull(),
   name: text("name").notNull(),
-  role: text("role").$type<"admin" | "data_entry">().notNull(),
+  role: text("role").$type<"admin" | "data_entry" | "field">().notNull(),
+  personId: uuid("person_id"),
   active: boolean("active").notNull().default(true),
   createdAt: createdAt(),
 });
@@ -34,6 +35,7 @@ export const people = pgTable("people", {
   status: text("status").$type<"active" | "inactive">().notNull().default("active"),
   photoUrl: text("photo_url"),
   notes: text("notes"),
+  trackToken: text("track_token").unique(),
   createdAt: createdAt(),
 }, (t) => [uniqueIndex("people_company_national_id").on(t.companyId, t.nationalId)]);
 
@@ -147,4 +149,14 @@ export const communications = pgTable("communications", {
   note: text("note").notNull(),
   createdBy: uuid("created_by").notNull(),
   createdAt: createdAt(),
+});
+
+export const locations = pgTable("locations", {
+  id: id(), companyId: companyId(),
+  personId: uuid("person_id").notNull(),
+  lat: numeric("lat", { precision: 9, scale: 6 }).notNull(),
+  lng: numeric("lng", { precision: 9, scale: 6 }).notNull(),
+  accuracy: numeric("accuracy", { precision: 9, scale: 1 }),
+  source: text("source").$type<"checkin" | "checkout" | "live">().notNull(),
+  recordedAt: timestamp("recorded_at", { withTimezone: true }).notNull().defaultNow(),
 });
