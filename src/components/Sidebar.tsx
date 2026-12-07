@@ -46,7 +46,9 @@ export const MENU: { label: string; href?: string; children?: { label: string; h
     { label: "الأقسام", href: "/departments" },
     { label: "إدارة الفريق", href: "/teams" },
   ] },
-  { label: "البيانات الأساسية / الإعدادات", href: "/settings" },
+  { label: "البيانات الأساسية / الإعدادات", children: [
+    { label: "إدارة البلد", href: "/countries" },
+  ] },
   { label: "الحساب", href: "/account" },
 ];
 
@@ -59,7 +61,7 @@ export default function Sidebar({ isAdmin }: { isAdmin: boolean }) {
           <details key={m.label} open className="rounded-lg">
             <summary className={`${item} cursor-pointer font-medium`}>{m.label}</summary>
             <div className="pr-4 space-y-0.5">
-              {m.children.filter((c) => isAdmin || c.href !== "/hr/users").map((c) => <Link key={c.href} href={c.href} className={`${item} text-white/80`}>{c.label}</Link>)}
+              {m.children.filter((c) => isAdmin || !["/hr/users", "/countries"].includes(c.href)).map((c) => <Link key={c.href} href={c.href} className={`${item} text-white/80`}>{c.label}</Link>)}
             </div>
           </details>
         ) : (

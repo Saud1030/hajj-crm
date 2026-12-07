@@ -1,13 +1,5 @@
-import { Page } from "@/components/ui";
-import LookupManager from "@/components/LookupManager";
-import { requireRole } from "@/lib/guard";
+import { redirect } from "next/navigation";
 
-export default async function Settings() {
-  await requireRole("admin");
-  return (
-    <Page title="البيانات الأساسية / الإعدادات">
-      <LookupManager kind="city" title="المدن" path="/settings" />
-      <LookupManager kind="nationality" title="الجنسيات" path="/settings" />
-    </Page>
-  );
+export default function Settings() {
+  redirect("/countries");
 }

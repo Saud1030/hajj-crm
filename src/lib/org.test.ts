@@ -60,3 +60,16 @@ describe("organization", () => {
     expect(await listTeams()).toEqual([]);
   });
 });
+
+import { addLookup, listLookups } from "@/app/(app)/settings/lookups/actions";
+describe("countries lookup", () => {
+  it("adds countries, rejects blanks and duplicates, scoped", async () => {
+    setSessionOverride(s(a));
+    expect((await addLookup("country", " ")).ok).toBe(false);
+    expect((await addLookup("country", "السعودية")).ok).toBe(true);
+    expect((await addLookup("country", "السعودية")).ok).toBe(false);
+    expect((await listLookups("country")).map((x) => x.name)).toEqual(["السعودية"]);
+    setSessionOverride(s(b));
+    expect(await listLookups("country")).toEqual([]);
+  });
+});

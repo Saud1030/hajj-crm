@@ -19,7 +19,7 @@ export const users = pgTable("users", {
 
 export const lookups = pgTable("lookups", {
   id: id(), companyId: companyId(),
-  kind: text("kind").$type<"city" | "nationality" | "expense_category" | "title">().notNull(),
+  kind: text("kind").$type<"country" | "city" | "nationality" | "expense_category" | "title">().notNull(),
   name: text("name").notNull(),
 });
 

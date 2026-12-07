@@ -4,7 +4,7 @@ import { Field } from "./ui";
 import { listLookups, addLookup, deleteLookup } from "@/app/(app)/settings/lookups/actions";
 import { revalidatePath } from "next/cache";
 
-type Kind = "city" | "nationality" | "expense_category" | "title";
+type Kind = "country" | "city" | "nationality" | "expense_category" | "title";
 
 export default async function LookupManager({ kind, title, path }: { kind: Kind; title: string; path: string }) {
   const items = await listLookups(kind);
