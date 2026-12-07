@@ -7,7 +7,7 @@ import { logoutAction } from "@/app/login/actions";
 export default async function Account() {
   const s = await getSession();
   return (
-    <Page title="الحساب">
+    <Page title="تغيير كلمة المرور">
       <Card title="بياناتي"><p>{s?.name} — {s?.role === "admin" ? "مدير" : "مدخل بيانات"}</p></Card>
       <Card title="تغيير كلمة المرور">
         <ActionForm action={changePasswordAction}>

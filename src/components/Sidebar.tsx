@@ -1,5 +1,7 @@
+import { logoutAction } from "@/app/login/actions";
 import Link from "next/link";
 
+const LOGOUT = "#logout";
 export const MENU: { label: string; href?: string; children?: { label: string; href: string }[] }[] = [
   { label: "لوحة التحكم", href: "/" },
   { label: "التوظيف", children: [
@@ -72,7 +74,10 @@ export const MENU: { label: string; href?: string; children?: { label: string; h
   { label: "البيانات الأساسية / الإعدادات", children: [
     { label: "إدارة البلد", href: "/countries" },
   ] },
-  { label: "الحساب", href: "/account" },
+  { label: "الحساب", children: [
+    { label: "تغيير كلمة المرور", href: "/account" },
+    { label: "تسجيل الخروج", href: LOGOUT },
+  ] },
 ];
 
 export default function Sidebar({ isAdmin }: { isAdmin: boolean }) {
@@ -84,7 +89,9 @@ export default function Sidebar({ isAdmin }: { isAdmin: boolean }) {
           <details key={m.label} open className="rounded-lg">
             <summary className={`${item} cursor-pointer font-medium`}>{m.label}</summary>
             <div className="pr-4 space-y-0.5">
-              {m.children.filter((c) => isAdmin || !["/hr/users", "/countries"].includes(c.href)).map((c) => <Link key={c.href} href={c.href} className={`${item} text-white/80`}>{c.label}</Link>)}
+              {m.children.filter((c) => isAdmin || !["/hr/users", "/countries"].includes(c.href)).map((c) => c.href === LOGOUT
+                ? <form key={c.href} action={logoutAction}><button className={`${item} w-full text-right text-white/80`}>{c.label}</button></form>
+                : <Link key={c.href} href={c.href} className={`${item} text-white/80`}>{c.label}</Link>)}
             </div>
           </details>
         ) : (
