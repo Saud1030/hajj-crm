@@ -1,0 +1,83 @@
+import { describe, it, expect, beforeAll, afterEach } from "vitest";
+import { makeTestDb, seedCompany } from "./testdb";
+import { setSessionOverride } from "./session";
+import { createPerson } from "@/app/(app)/people/actions";
+import { createProject } from "@/app/(app)/projects/actions";
+import { recordAttendance, listAttendance } from "@/app/(app)/attendance/actions";
+import { addViolation, deleteViolation, listViolations } from "@/app/(app)/violations/actions";
+import { addExpense, totalsByProject } from "@/app/(app)/expenses/actions";
+import { issueUniform, returnUniform, listUniforms } from "@/app/(app)/uniforms/actions";
+import { createTask, dueTasks, logCommunication, listCommunications } from "@/app/(app)/tasks/actions";
+import { addResidency } from "@/app/(app)/residencies/actions";
+import { dashboardStats } from "@/app/(app)/dashboard-stats";
+
+let a: string; let b: string; let pa: string; let pb: string; let proj: string;
+const s = (companyId: string, role: "admin" | "data_entry" = "admin") => ({ userId: "00000000-0000-0000-0000-000000000001", companyId, role, name: "t" });
+beforeAll(async () => {
+  const d = await makeTestDb(); a = await seedCompany(d, "A"); b = await seedCompany(d, "B");
+  setSessionOverride(s(a)); pa = (await createPerson({ kind: "guide", fullName: "أ", nationalId: "1" }) as { id: string }).id;
+  proj = (await createProject({ name: "P" }) as { id: string }).id;
+  setSessionOverride(s(b)); pb = (await createPerson({ kind: "employee", fullName: "ب", nationalId: "2" }) as { id: string }).id;
+});
+afterEach(() => setSessionOverride(undefined));
+
+describe("attendance", () => {
+  it("rejects check-out before check-in, accepts valid", async () => {
+    setSessionOverride(s(a));
+    const bad = await recordAttendance({ personId: pa, workDate: "2026-12-07", checkIn: "2026-12-07T09:00:00+03:00", checkOut: "2026-12-07T08:00:00+03:00" });
+    expect(bad.ok).toBe(false);
+    expect((await recordAttendance({ personId: pa, projectId: proj, workDate: "2026-12-07", checkIn: "2026-12-07T09:00:00+03:00", checkOut: "2026-12-07T17:00:00+03:00" })).ok).toBe(true);
+    expect((await listAttendance({ date: "2026-12-07" })).length).toBe(1);
+    expect((await recordAttendance({ personId: pb, workDate: "2026-12-07", checkIn: "2026-12-07T09:00:00+03:00" })).ok).toBe(false);
+  });
+});
+describe("violations", () => {
+  it("rejects negative penalty; data_entry cannot delete", async () => {
+    setSessionOverride(s(a));
+    expect((await addViolation({ personId: pa, date: "2026-12-01", description: "تأخر", penaltyAmount: "-5" })).ok).toBe(false);
+    expect((await addViolation({ personId: pa, date: "2026-12-01", description: "تأخر", penaltyAmount: "50" })).ok).toBe(true);
+    const [v] = await listViolations();
+    setSessionOverride(s(a, "data_entry"));
+    await expect(deleteViolation(v.id)).rejects.toThrow();
+  });
+});
+describe("expenses", () => {
+  it("validates and totals by project", async () => {
+    setSessionOverride(s(a));
+    expect((await addExpense({ projectId: proj, amount: "0", date: "2026-12-01" })).ok).toBe(false);
+    expect((await addExpense({ amount: "10", date: "2026-12-01" })).ok).toBe(false);
+    expect((await addExpense({ projectId: proj, amount: "100.5", date: "2026-12-01" })).ok).toBe(true);
+    expect((await addExpense({ projectId: proj, personId: pa, amount: "50", date: "2026-12-02" })).ok).toBe(true);
+    expect(await totalsByProject()).toEqual([{ projectId: proj, total: 150.5 }]);
+  });
+});
+describe("uniforms", () => {
+  it("return sets date and a second return is rejected", async () => {
+    setSessionOverride(s(a));
+    await issueUniform({ personId: pa, item: "قميص", size: "L" });
+    const [u] = await listUniforms();
+    expect((await returnUniform(u.id)).ok).toBe(true);
+    expect((await returnUniform(u.id)).ok).toBe(false);
+  });
+});
+describe("tasks and communications", () => {
+  it("dueTasks respects reminder date and status", async () => {
+    setSessionOverride(s(a));
+    await createTask({ title: "اليوم", reminderAt: "2026-12-07" });
+    await createTask({ title: "لاحقاً", reminderAt: "2026-12-20" });
+    expect((await dueTasks("2026-12-07")).map((t) => t.title)).toEqual(["اليوم"]);
+  });
+  it("communication records author and rejects foreign person", async () => {
+    setSessionOverride(s(a));
+    expect((await logCommunication({ personId: pb, note: "x" })).ok).toBe(false);
+    await logCommunication({ personId: pa, note: "اتصلت به" });
+    expect((await listCommunications())[0].createdBy).toBe("00000000-0000-0000-0000-000000000001");
+  });
+});
+describe("dashboard", () => {
+  it("counts only own company", async () => {
+    setSessionOverride(s(a));
+    await addResidency({ personId: pa, number: "9", expiryDate: "2026-12-10" });
+    expect(await dashboardStats("2026-12-07")).toMatchObject({ employees: 0, guides: 1, expiring: 1, expired: 0, openTasks: 2 });
+  });
+});
