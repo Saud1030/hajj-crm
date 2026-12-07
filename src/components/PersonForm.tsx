@@ -17,6 +17,7 @@ export default async function PersonFields({ p }: { p?: typeof people.$inferSele
       <SelectField label="المسمى الوظيفي" name="title" defaultValue={p?.title ?? ""} options={opts(titles)} />
       <SelectField label="الحالة" name="status" defaultValue={p?.status ?? "active"} options={[{ value: "active", label: "نشط" }, { value: "inactive", label: "غير نشط" }]} />
       <PhotoUpload name="photoUrl" label="الصورة الشخصية" defaultValue={p?.photoUrl ?? ""} />
+      <PhotoUpload name="idPhotoUrl" label="صورة الهوية" defaultValue={p?.idPhotoUrl ?? ""} />
       <Field label="ملاحظات" name="notes" defaultValue={p?.notes ?? ""} />
     </>
   );

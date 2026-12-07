@@ -9,7 +9,8 @@ import { createLink, setLinkActive, setLinkCapacity, listLinks } from "@/app/(ap
 
 let a: string; let b: string;
 const s = (companyId: string) => ({ userId: "00000000-0000-0000-0000-000000000001", companyId, role: "admin" as const, name: "t" });
-const person = (n: number) => ({ fullName: `مرشح ${n}`, phone: "05000000" + String(n).padStart(2, "0"), kind: "employee" as const, nationalId: "1" + String(n).padStart(9, "0") });
+const ph = (cid: string, k: string) => `/api/file?p=${encodeURIComponent(`${cid}/join/${k}.jpg`)}`;
+const person = (n: number, cid = a) => ({ photoUrl: ph(cid, "p" + n), idPhotoUrl: ph(cid, "i" + n), fullName: `مرشح ${n}`, phone: "05000000" + String(n).padStart(2, "0"), kind: "employee" as const, nationalId: "1" + String(n).padStart(9, "0") });
 beforeAll(async () => { const d = await makeTestDb(); a = await seedCompany(d, "A"); b = await seedCompany(d, "B"); });
 afterEach(() => setSessionOverride(undefined));
 
@@ -25,6 +26,21 @@ describe("capacity-limited registration link", () => {
     const rows = await db.select().from(applicants).where(eq(applicants.companyId, a));
     expect(rows.filter((x) => x.fullName.startsWith("مرشح"))).toHaveLength(2);
     expect(rows[0].status).toBe("new");
+  });
+
+  it("requires both photos and only accepts this company's uploaded files", async () => {
+    setSessionOverride(s(a));
+    const r = await createLink(5); if (!r.ok) throw new Error();
+    expect((await registerViaLink(r.token, { ...person(40), photoUrl: "" })).ok).toBe(false);
+    expect((await registerViaLink(r.token, { ...person(41), idPhotoUrl: undefined })).ok).toBe(false);
+    expect((await registerViaLink(r.token, { ...person(42), photoUrl: "https://evil.example/x.jpg" })).ok).toBe(false);
+    expect((await registerViaLink(r.token, { ...person(43), idPhotoUrl: ph(b, "x") })).ok).toBe(false);
+    expect((await registerViaLink(r.token, { ...person(44), photoUrl: `/api/file?p=${encodeURIComponent(a + "/join/../x")}` })).ok).toBe(false);
+    expect((await linkByToken(r.token))!.used).toBe(0);
+    expect((await registerViaLink(r.token, person(45))).ok).toBe(true);
+    const row = (await db.select().from(applicants).where(eq(applicants.nationalId, person(45).nationalId)))[0];
+    expect(row.photoUrl).toBe(person(45).photoUrl);
+    expect(row.idPhotoUrl).toBe(person(45).idPhotoUrl);
   });
 
   it("never exceeds capacity under concurrent submits", async () => {
@@ -63,6 +79,6 @@ describe("capacity-limited registration link", () => {
     expect((await setLinkCapacity(l1.id, 9)).ok).toBe(false);
     // same national id in another company is not a duplicate
     const rb = await createLink(1); if (!rb.ok) throw new Error();
-    expect((await registerViaLink(rb.token, person(30))).ok).toBe(true);
+    expect((await registerViaLink(rb.token, person(30, b))).ok).toBe(true);
   });
 });

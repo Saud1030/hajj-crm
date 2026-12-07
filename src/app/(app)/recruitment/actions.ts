@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { applicants, vacancies, partnerCompanies, people } from "@/db/schema";
 import { requireRole } from "@/lib/guard";
 import { normalizeDigits } from "@/lib/normalize";
+import { ownFileUrl } from "@/lib/files";
 import { todayInRiyadh } from "@/lib/expiry";
 import { createPerson } from "../people/actions";
 import type { FormState } from "@/components/ActionForm";
@@ -26,7 +27,7 @@ async function getApplicant(companyId: string, id: string) {
   return a ?? null;
 }
 
-export type ApplicantInput = { fullName: string; phone?: string; kind: Kind; nationalId?: string; nationality?: string; city?: string; notes?: string; vacancyId?: string };
+export type ApplicantInput = { fullName: string; phone?: string; kind: Kind; nationalId?: string; nationality?: string; city?: string; notes?: string; vacancyId?: string; photoUrl?: string; idPhotoUrl?: string };
 
 export async function addApplicant(i: ApplicantInput) {
   const s = await requireRole("admin", "data_entry");
@@ -40,6 +41,7 @@ export async function addApplicant(i: ApplicantInput) {
     companyId: s.companyId, fullName: i.fullName.trim(), kind: i.kind === "guide" ? "guide" : "employee",
     phone: i.phone ? normalizeDigits(i.phone) : null, nationalId: i.nationalId ? normalizeDigits(i.nationalId) || null : null,
     nationality: blank(i.nationality), city: blank(i.city), notes: blank(i.notes), vacancyId: i.vacancyId || null,
+    photoUrl: ownFileUrl(s.companyId, i.photoUrl), idPhotoUrl: ownFileUrl(s.companyId, i.idPhotoUrl),
   });
   return { ok: true as const };
 }
@@ -51,6 +53,7 @@ export async function updateApplicant(id: string, i: Omit<ApplicantInput, "vacan
   await db.update(applicants).set({
     fullName: i.fullName.trim(), kind: i.kind === "guide" ? "guide" : "employee", phone: i.phone ? normalizeDigits(i.phone) || null : null,
     nationalId: i.nationalId ? normalizeDigits(i.nationalId) || null : null, nationality: blank(i.nationality), city: blank(i.city), notes: blank(i.notes),
+    photoUrl: ownFileUrl(s.companyId, i.photoUrl), idPhotoUrl: ownFileUrl(s.companyId, i.idPhotoUrl),
   }).where(eq(applicants.id, id));
   return { ok: true as const };
 }
@@ -103,7 +106,7 @@ export async function convertApplicant(id: string, nationalId?: string, employme
   if (a.personId) return err("تم تحويله مسبقاً");
   if (!["permanent", "temporary", "contract"].includes(employmentType)) return err("نوع التوظيف غير صحيح");
   const nid = normalizeDigits(nationalId ?? "") || a.nationalId || "";
-  const r = await createPerson({ kind: a.kind, fullName: a.fullName, nationalId: nid, phone: a.phone ?? undefined, nationality: a.nationality ?? undefined, city: a.city ?? undefined, notes: a.notes ?? undefined });
+  const r = await createPerson({ kind: a.kind, fullName: a.fullName, nationalId: nid, phone: a.phone ?? undefined, nationality: a.nationality ?? undefined, city: a.city ?? undefined, notes: a.notes ?? undefined, photoUrl: a.photoUrl ?? undefined, idPhotoUrl: a.idPhotoUrl ?? undefined });
   if (!r.ok) return r;
   await db.update(applicants).set({ personId: r.id, status: "hired", employmentType, nationalId: nid }).where(eq(applicants.id, id));
   return { ok: true as const, personId: r.id };
@@ -145,7 +148,7 @@ export async function assignPartner(applicantId: string, partnerCompanyId: strin
 
 // ---- form wrappers ----
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "");
-const inputOf = (fd: FormData): ApplicantInput => ({ fullName: str(fd, "fullName"), phone: str(fd, "phone"), kind: fd.get("kind") === "guide" ? "guide" : "employee", nationalId: str(fd, "nationalId"), nationality: str(fd, "nationality"), city: str(fd, "city"), notes: str(fd, "notes"), vacancyId: str(fd, "vacancyId") || undefined });
+const inputOf = (fd: FormData): ApplicantInput => ({ fullName: str(fd, "fullName"), phone: str(fd, "phone"), kind: fd.get("kind") === "guide" ? "guide" : "employee", nationalId: str(fd, "nationalId"), nationality: str(fd, "nationality"), city: str(fd, "city"), notes: str(fd, "notes"), vacancyId: str(fd, "vacancyId") || undefined, photoUrl: str(fd, "photoUrl"), idPhotoUrl: str(fd, "idPhotoUrl") });
 export async function addApplicantAction(_p: FormState, fd: FormData): Promise<FormState> {
   const r = await addApplicant(inputOf(fd));
   if (r.ok) revalidatePath("/recruitment");

@@ -2,6 +2,7 @@ import Image from "next/image";
 import { Field, SelectField } from "@/components/ui";
 import ActionForm from "@/components/ActionForm";
 import IdScanner from "@/components/IdScanner";
+import PhotoUpload from "@/components/PhotoUpload";
 import { linkByToken, linkClosedReason, joinLookups } from "@/lib/join";
 import { joinAction } from "./actions";
 
@@ -28,6 +29,8 @@ export default async function JoinPage({ params }: { params: Promise<{ token: st
             <SelectField label="النوع" name="kind" required options={[{ value: "employee", label: "موظف" }, { value: "guide", label: "مرشد" }]} />
             <SelectField label="الجنسية" name="nationality" options={lk.nationalities.map((n) => ({ value: n, label: n }))} />
             <SelectField label="المدينة" name="city" options={lk.cities.map((n) => ({ value: n, label: n }))} />
+            <PhotoUpload name="photoUrl" label="الصورة الشخصية" endpoint={`/api/join-upload?token=${token}`} imageOnly capture="user" required preview={false} />
+            <PhotoUpload name="idPhotoUrl" label="صورة الهوية أو الإقامة" endpoint={`/api/join-upload?token=${token}`} imageOnly capture="environment" required preview={false} />
             <input name="website" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
           </ActionForm>
         )}

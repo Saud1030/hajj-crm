@@ -2,11 +2,12 @@ import { and, eq, lt, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { applicants, people, registrationLinks, lookups } from "@/db/schema";
 import { normalizeDigits } from "./normalize";
+import { ownFileUrl } from "./files";
 
 const err = (error: string) => ({ ok: false as const, error });
 const blank = (v?: string) => (v && v.trim() ? v.trim() : null);
 
-export type JoinInput = { fullName: string; phone: string; kind: "employee" | "guide"; nationalId: string; nationality?: string; city?: string };
+export type JoinInput = { fullName: string; phone: string; kind: "employee" | "guide"; nationalId: string; nationality?: string; city?: string; photoUrl?: string; idPhotoUrl?: string };
 
 export async function linkByToken(token: string) {
   if (!/^[\w-]{8,64}$/.test(token)) return null;
@@ -36,6 +37,10 @@ export async function registerViaLink(token: string, i: JoinInput) {
   if (!fullName) return err("الاسم مطلوب");
   if (!phone) return err("رقم الجوال مطلوب");
   if (!nationalId) return err("رقم الهوية مطلوب");
+  const photoUrl = ownFileUrl(link.companyId, i.photoUrl, "join/");
+  const idPhotoUrl = ownFileUrl(link.companyId, i.idPhotoUrl, "join/");
+  if (!photoUrl) return err("الصورة الشخصية مطلوبة");
+  if (!idPhotoUrl) return err("صورة الهوية مطلوبة");
 
   const [dupA] = await db.select({ id: applicants.id }).from(applicants).where(and(eq(applicants.companyId, link.companyId), eq(applicants.nationalId, nationalId)));
   const [dupP] = await db.select({ id: people.id }).from(people).where(and(eq(people.companyId, link.companyId), eq(people.nationalId, nationalId)));
@@ -49,7 +54,7 @@ export async function registerViaLink(token: string, i: JoinInput) {
   try {
     await db.insert(applicants).values({
       companyId: link.companyId, fullName, kind: i.kind === "guide" ? "guide" : "employee",
-      phone, nationalId, nationality: blank(i.nationality), city: blank(i.city), notes: "سجّل عبر رابط التسجيل",
+      phone, nationalId, nationality: blank(i.nationality), city: blank(i.city), notes: "سجّل عبر رابط التسجيل", photoUrl, idPhotoUrl,
     });
   } catch {
     await db.update(registrationLinks).set({ used: sql`${registrationLinks.used} - 1` }).where(eq(registrationLinks.id, link.id));

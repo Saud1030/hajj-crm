@@ -8,6 +8,18 @@ beforeAll(async () => { const d = await makeTestDb(); a = await seedCompany(d, "
 afterEach(() => setSessionOverride(undefined));
 const s = (role: "admin" | "data_entry", companyId: string) => ({ userId: "00000000-0000-0000-0000-000000000001", companyId, role, name: "t" });
 
+describe("people photos", () => {
+  it("keeps own-company file URLs and drops foreign or external ones", async () => {
+    setSessionOverride(s("admin", a));
+    const own = `/api/file?p=${encodeURIComponent(a + "/x.jpg")}`;
+    const foreign = `/api/file?p=${encodeURIComponent(b + "/x.jpg")}`;
+    expect((await createPerson({ kind: "employee", fullName: "صور", nationalId: "5550001", photoUrl: own, idPhotoUrl: foreign })).ok).toBe(true);
+    const p = (await searchPeople({ q: "5550001" }))[0];
+    expect(p.photoUrl).toBe(own);
+    expect(p.idPhotoUrl).toBeNull();
+  });
+});
+
 describe("people", () => {
   it("normalizes Arabic digits and rejects duplicate national id", async () => {
     setSessionOverride(s("admin", a));

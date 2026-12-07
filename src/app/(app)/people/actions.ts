@@ -6,11 +6,12 @@ import { db } from "@/db";
 import { people } from "@/db/schema";
 import { requireRole } from "@/lib/guard";
 import { normalizeDigits } from "@/lib/normalize";
+import { ownFileUrl } from "@/lib/files";
 import type { FormState } from "@/components/ActionForm";
 
 export type PersonInput = {
   kind: "employee" | "guide"; fullName: string; nationalId: string; phone?: string;
-  nationality?: string; city?: string; title?: string; status?: "active" | "inactive"; photoUrl?: string; notes?: string;
+  nationality?: string; city?: string; title?: string; status?: "active" | "inactive"; photoUrl?: string; idPhotoUrl?: string; notes?: string;
 };
 export type Filters = { q?: string; kind?: string; status?: string; city?: string };
 
@@ -26,7 +27,7 @@ export async function createPerson(input: PersonInput) {
   const [row] = await db.insert(people).values({
     companyId: s.companyId, kind: input.kind, fullName: input.fullName.trim(), nationalId,
     phone: input.phone ? normalizeDigits(input.phone) : null, nationality: clean(input.nationality), city: clean(input.city),
-    title: clean(input.title), status: input.status ?? "active", photoUrl: clean(input.photoUrl), notes: clean(input.notes),
+    title: clean(input.title), status: input.status ?? "active", photoUrl: ownFileUrl(s.companyId, input.photoUrl), idPhotoUrl: ownFileUrl(s.companyId, input.idPhotoUrl), notes: clean(input.notes),
   }).returning({ id: people.id });
   return { ok: true as const, id: row.id };
 }
@@ -40,7 +41,7 @@ export async function updatePerson(id: string, input: PersonInput) {
   await db.update(people).set({
     kind: input.kind, fullName: input.fullName.trim(), nationalId, phone: input.phone ? normalizeDigits(input.phone) : null,
     nationality: clean(input.nationality), city: clean(input.city), title: clean(input.title), status: input.status ?? "active",
-    photoUrl: clean(input.photoUrl), notes: clean(input.notes),
+    photoUrl: ownFileUrl(s.companyId, input.photoUrl), idPhotoUrl: ownFileUrl(s.companyId, input.idPhotoUrl), notes: clean(input.notes),
   }).where(and(eq(people.id, id), eq(people.companyId, s.companyId)));
   return { ok: true as const };
 }
@@ -86,7 +87,7 @@ export async function exportPeopleXlsx(f: Filters = {}): Promise<Buffer> {
 
 function fromForm(fd: FormData): PersonInput {
   const g = (k: string) => String(fd.get(k) ?? "");
-  return { kind: g("kind") === "guide" ? "guide" : "employee", fullName: g("fullName"), nationalId: g("nationalId"), phone: g("phone"), nationality: g("nationality"), city: g("city"), title: g("title"), status: g("status") === "inactive" ? "inactive" : "active", photoUrl: g("photoUrl"), notes: g("notes") };
+  return { kind: g("kind") === "guide" ? "guide" : "employee", fullName: g("fullName"), nationalId: g("nationalId"), phone: g("phone"), nationality: g("nationality"), city: g("city"), title: g("title"), status: g("status") === "inactive" ? "inactive" : "active", photoUrl: g("photoUrl"), idPhotoUrl: g("idPhotoUrl"), notes: g("notes") };
 }
 export async function createPersonAction(_p: FormState, fd: FormData): Promise<FormState> {
   const r = await createPerson(fromForm(fd));

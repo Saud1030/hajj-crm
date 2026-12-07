@@ -37,6 +37,7 @@ export const people = pgTable("people", {
   notes: text("notes"),
   trackToken: text("track_token").unique(),
   departmentId: uuid("department_id"),
+  idPhotoUrl: text("id_photo_url"),
   createdAt: createdAt(),
 }, (t) => [uniqueIndex("people_company_national_id").on(t.companyId, t.nationalId)]);
 
@@ -55,6 +56,8 @@ export const applicants = pgTable("applicants", {
   employmentType: text("employment_type").$type<"permanent" | "temporary" | "contract">(),
   partnerCompanyId: uuid("partner_company_id"),
   endDate: date("end_date"),
+  photoUrl: text("photo_url"),
+  idPhotoUrl: text("id_photo_url"),
   createdAt: createdAt(),
 });
 
