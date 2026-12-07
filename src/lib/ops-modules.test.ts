@@ -81,3 +81,16 @@ describe("dashboard", () => {
     expect(await dashboardStats("2026-12-07")).toMatchObject({ employees: 0, guides: 1, expiring: 1, expired: 0, openTasks: 2 });
   });
 });
+
+import { listAbsent, locationSummary } from "@/app/(app)/attendance/actions";
+describe("absent and locations", () => {
+  it("absent = active people without a record that day; summary groups by location", async () => {
+    setSessionOverride(s(a));
+    await createPerson({ kind: "employee", fullName: "غائب", nationalId: "77" });
+    const absent = await listAbsent("2026-12-07");
+    expect(absent.map((p) => p.fullName)).toEqual(["غائب"]);
+    await recordAttendance({ personId: pa, workDate: "2026-12-08", checkIn: "2026-12-08T09:00:00+03:00", location: "منى" });
+    expect((await listAbsent("2026-12-08")).map((p) => p.fullName)).toEqual(["غائب"]);
+    expect(await locationSummary("2026-12-08")).toEqual([{ location: "منى", count: 1 }]);
+  });
+});

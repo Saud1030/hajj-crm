@@ -32,3 +32,22 @@ export async function recordAttendanceAction(_p: FormState, fd: FormData): Promi
   if (r.ok) revalidatePath("/attendance");
   return r;
 }
+
+/** Active people with no attendance record on the given day (default: today in Riyadh). */
+export async function listAbsent(date: string) {
+  const s = await requireRole("admin", "data_entry");
+  const [all, present] = await Promise.all([
+    db.select({ id: people.id, fullName: people.fullName, kind: people.kind, phone: people.phone }).from(people).where(and(eq(people.companyId, s.companyId), eq(people.status, "active"))),
+    db.select({ personId: attendance.personId }).from(attendance).where(and(eq(attendance.companyId, s.companyId), eq(attendance.workDate, date))),
+  ]);
+  const here = new Set(present.map((r) => r.personId));
+  return all.filter((p) => !here.has(p.id));
+}
+
+/** Headcount present per location (falls back to project name, then "غير محدد"). */
+export async function locationSummary(date: string) {
+  const rows = await listAttendance({ date });
+  const m = new Map<string, number>();
+  for (const r of rows) { const k = r.location || r.projectName || "غير محدد"; m.set(k, (m.get(k) ?? 0) + 1); }
+  return [...m].map(([location, count]) => ({ location, count })).sort((a, b) => b.count - a.count);
+}

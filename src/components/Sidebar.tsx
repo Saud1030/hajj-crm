@@ -11,7 +11,11 @@ export const MENU: { label: string; href?: string; children?: { label: string; h
     { label: "حالة طوارئ", href: "/hr/emergencies" },
     { label: "حقوق التعيين", href: "/hr/entitlements" },
   ] },
-  { label: "الحضور والموقع", href: "/attendance" },
+  { label: "الحضور والموقع", children: [
+    { label: "مراقبة الحضور", href: "/attendance" },
+    { label: "الغائبون اليوم", href: "/attendance/absent" },
+    { label: "مراقبة الموقع", href: "/attendance/locations" },
+  ] },
   { label: "المخالفات والجزاءات", href: "/violations" },
   { label: "المصروفات", href: "/expenses" },
   { label: "الزي الرسمي", href: "/uniforms" },
