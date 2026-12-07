@@ -35,3 +35,16 @@ export async function issueUniformAction(_p: FormState, fd: FormData): Promise<F
   return r;
 }
 export async function returnUniformForm(id: string) { await returnUniform(id); }
+
+/** Consolidated report: per item and size, how many were issued, returned and are still held. */
+export async function uniformSummary() {
+  const rows = await listUniforms();
+  const m = new Map<string, { item: string; size: string; issued: number; returned: number }>();
+  for (const u of rows) {
+    const k = `${u.item}|${u.size ?? ""}`;
+    const e = m.get(k) ?? { item: u.item, size: u.size ?? "—", issued: 0, returned: 0 };
+    e.issued++; if (u.returnedAt) e.returned++;
+    m.set(k, e);
+  }
+  return [...m.values()].map((e) => ({ ...e, outstanding: e.issued - e.returned })).sort((a, b) => a.item.localeCompare(b.item, "ar") || a.size.localeCompare(b.size));
+}

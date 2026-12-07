@@ -94,3 +94,15 @@ describe("absent and locations", () => {
     expect(await locationSummary("2026-12-08")).toEqual([{ location: "منى", count: 1 }]);
   });
 });
+
+import { uniformSummary } from "@/app/(app)/uniforms/actions";
+describe("uniform report", () => {
+  it("groups by item and size with outstanding counts", async () => {
+    setSessionOverride(s(a));
+    await issueUniform({ personId: pa, item: "قبعة", size: "M" });
+    const rows = await uniformSummary();
+    const shirt = rows.find((r) => r.item === "قميص" && r.size === "L")!;
+    expect(shirt).toMatchObject({ issued: 1, returned: 1, outstanding: 0 });
+    expect(rows.find((r) => r.item === "قبعة")).toMatchObject({ issued: 1, returned: 0, outstanding: 1 });
+  });
+});

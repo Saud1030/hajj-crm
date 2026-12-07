@@ -25,7 +25,10 @@ export const MENU: { label: string; href?: string; children?: { label: string; h
     { label: "أنواع النفقات", href: "/expenses/types" },
     { label: "إدارة النفقات", href: "/expenses" },
   ] },
-  { label: "الزي الرسمي", href: "/uniforms" },
+  { label: "الزي الرسمي", children: [
+    { label: "إدارة الزي الرسمي", href: "/uniforms" },
+    { label: "تقرير موحد", href: "/uniforms/report" },
+  ] },
   { label: "الإقامات والجهات الحكومية", href: "/residencies" },
   { label: "المهام والتواصل", href: "/tasks" },
   { label: "المشاريع والعمليات", href: "/projects" },

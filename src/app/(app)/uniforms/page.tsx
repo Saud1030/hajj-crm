@@ -6,7 +6,7 @@ import { listUniforms, issueUniformAction, returnUniformForm } from "./actions";
 export default async function Uniforms() {
   const rows = await listUniforms();
   return (
-    <Page title="الزي الرسمي">
+    <Page title="إدارة الزي الرسمي">
       <Card title="تسليم زي">
         <ActionForm action={issueUniformAction}>
           <PersonSelect />
