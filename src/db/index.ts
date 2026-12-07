@@ -13,7 +13,7 @@ export function setDb(d: DB | undefined) { override = d; }
 
 function get(): DB {
   if (override) return override;
-  if (!real) real = drizzle(neon(process.env.DATABASE_URL!), { schema }) as unknown as DB;
+  if (!real) real = drizzle(neon(process.env.HAJJ_DATABASE_URL!), { schema }) as unknown as DB;
   return real;
 }
 
