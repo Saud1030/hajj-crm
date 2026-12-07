@@ -17,7 +17,10 @@ export const MENU: { label: string; href?: string; children?: { label: string; h
     { label: "بقع اليوم", href: "/attendance/map" },
     { label: "مراقبة الموقع", href: "/attendance/locations" },
   ] },
-  { label: "المخالفات والجزاءات", href: "/violations" },
+  { label: "المخالفات والجزاءات", children: [
+    { label: "أنواع الغرامات", href: "/violations/types" },
+    { label: "إدارة الغرامات", href: "/violations" },
+  ] },
   { label: "المصروفات", href: "/expenses" },
   { label: "الزي الرسمي", href: "/uniforms" },
   { label: "الإقامات والجهات الحكومية", href: "/residencies" },

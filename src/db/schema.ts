@@ -113,6 +113,13 @@ export const violations = pgTable("violations", {
   date: date("date").notNull(),
   description: text("description").notNull(),
   penaltyAmount: numeric("penalty_amount", { precision: 12, scale: 2 }).notNull().default("0"),
+  fineTypeId: uuid("fine_type_id"),
+});
+
+export const fineTypes = pgTable("fine_types", {
+  id: id(), companyId: companyId(),
+  name: text("name").notNull(),
+  defaultAmount: numeric("default_amount", { precision: 12, scale: 2 }).notNull().default("0"),
 });
 
 export const expenses = pgTable("expenses", {
