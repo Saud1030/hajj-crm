@@ -1,0 +1,59 @@
+import { and, eq, lt, sql } from "drizzle-orm";
+import { db } from "@/db";
+import { applicants, people, registrationLinks, lookups } from "@/db/schema";
+import { normalizeDigits } from "./normalize";
+
+const err = (error: string) => ({ ok: false as const, error });
+const blank = (v?: string) => (v && v.trim() ? v.trim() : null);
+
+export type JoinInput = { fullName: string; phone: string; kind: "employee" | "guide"; nationalId: string; nationality?: string; city?: string };
+
+export async function linkByToken(token: string) {
+  if (!/^[\w-]{8,64}$/.test(token)) return null;
+  const [l] = await db.select().from(registrationLinks).where(eq(registrationLinks.token, token));
+  return l ?? null;
+}
+
+/** Why a link cannot take registrations right now, or null when it is open. */
+export const linkClosedReason = (l: { active: boolean; used: number; capacity: number } | null) =>
+  !l || !l.active ? "الرابط غير صالح أو تم إيقافه" : l.used >= l.capacity ? "اكتمل العدد، التسجيل مغلق" : null;
+
+export async function joinLookups(companyId: string) {
+  const rows = await db.select({ kind: lookups.kind, name: lookups.name }).from(lookups)
+    .where(and(eq(lookups.companyId, companyId)));
+  const pick = (k: string) => rows.filter((r) => r.kind === k).map((r) => r.name).sort();
+  return { nationalities: pick("nationality"), cities: pick("city") };
+}
+
+/** Public self-registration. The seat is claimed atomically, so concurrent submits can never exceed capacity. */
+export async function registerViaLink(token: string, i: JoinInput) {
+  const link = await linkByToken(token);
+  const closed = linkClosedReason(link);
+  if (closed || !link) return err(closed ?? "الرابط غير صالح");
+  const fullName = i.fullName?.trim();
+  const phone = normalizeDigits(i.phone ?? "");
+  const nationalId = normalizeDigits(i.nationalId ?? "");
+  if (!fullName) return err("الاسم مطلوب");
+  if (!phone) return err("رقم الجوال مطلوب");
+  if (!nationalId) return err("رقم الهوية مطلوب");
+
+  const [dupA] = await db.select({ id: applicants.id }).from(applicants).where(and(eq(applicants.companyId, link.companyId), eq(applicants.nationalId, nationalId)));
+  const [dupP] = await db.select({ id: people.id }).from(people).where(and(eq(people.companyId, link.companyId), eq(people.nationalId, nationalId)));
+  if (dupA || dupP) return err("رقم الهوية مسجّل مسبقاً");
+
+  const [claimed] = await db.update(registrationLinks).set({ used: sql`${registrationLinks.used} + 1` })
+    .where(and(eq(registrationLinks.id, link.id), eq(registrationLinks.active, true), lt(registrationLinks.used, registrationLinks.capacity)))
+    .returning({ id: registrationLinks.id });
+  if (!claimed) return err("اكتمل العدد، التسجيل مغلق");
+
+  try {
+    await db.insert(applicants).values({
+      companyId: link.companyId, fullName, kind: i.kind === "guide" ? "guide" : "employee",
+      phone, nationalId, nationality: blank(i.nationality), city: blank(i.city), notes: "سجّل عبر رابط التسجيل",
+    });
+  } catch {
+    await db.update(registrationLinks).set({ used: sql`${registrationLinks.used} - 1` }).where(eq(registrationLinks.id, link.id));
+    return err("تعذّر التسجيل، حاول مرة أخرى");
+  }
+  return { ok: true as const };
+}

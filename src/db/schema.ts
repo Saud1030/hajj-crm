@@ -1,4 +1,4 @@
-import { pgTable, uuid, text, date, timestamp, numeric, uniqueIndex, boolean, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, uuid, text, date, timestamp, numeric, uniqueIndex, boolean, jsonb, integer } from "drizzle-orm/pg-core";
 
 const id = () => uuid("id").primaryKey().defaultRandom();
 const companyId = () => uuid("company_id").notNull();
@@ -293,3 +293,13 @@ export const teamMembers = pgTable("team_members", {
   teamId: uuid("team_id").notNull(),
   personId: uuid("person_id").notNull(),
 }, (t) => [uniqueIndex("team_members_unique").on(t.teamId, t.personId)]);
+
+/** One shared, capacity-limited registration link: candidates self-register until `used` reaches `capacity`. */
+export const registrationLinks = pgTable("registration_links", {
+  id: id(), companyId: companyId(),
+  token: text("token").notNull().unique(),
+  capacity: integer("capacity").notNull(),
+  used: integer("used").notNull().default(0),
+  active: boolean("active").notNull().default(true),
+  createdAt: createdAt(),
+});

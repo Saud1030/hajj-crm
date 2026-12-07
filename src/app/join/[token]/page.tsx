@@ -1,0 +1,35 @@
+import Image from "next/image";
+import { Field, SelectField } from "@/components/ui";
+import ActionForm from "@/components/ActionForm";
+import { linkByToken, linkClosedReason, joinLookups } from "@/lib/join";
+import { joinAction } from "./actions";
+
+export const dynamic = "force-dynamic";
+
+export default async function JoinPage({ params }: { params: Promise<{ token: string }> }) {
+  const { token } = await params;
+  const link = await linkByToken(token);
+  const closed = linkClosedReason(link);
+  const lk = !closed && link ? await joinLookups(link.companyId) : null;
+  return (
+    <main className="mx-auto max-w-lg p-4">
+      <div className="mb-4 flex items-center justify-center rounded-xl bg-white p-3 shadow">
+        <Image src="/logo.png" alt="مايتي هاندز" width={60} height={52} className="h-auto w-14" />
+      </div>
+      <div className="rounded-xl bg-white p-5 shadow">
+        <h1 className="mb-4 text-lg font-semibold">تسجيل بيانات المرشح</h1>
+        {closed || !lk ? <p className="text-red-700">{closed}</p> : (
+          <ActionForm action={joinAction.bind(null, token)} submitLabel="إرسال" className="grid gap-3">
+            <Field label="الاسم الكامل" name="fullName" required />
+            <Field label="رقم الجوال" name="phone" required />
+            <Field label="رقم الهوية" name="nationalId" required />
+            <SelectField label="النوع" name="kind" required options={[{ value: "employee", label: "موظف" }, { value: "guide", label: "مرشد" }]} />
+            <SelectField label="الجنسية" name="nationality" options={lk.nationalities.map((n) => ({ value: n, label: n }))} />
+            <SelectField label="المدينة" name="city" options={lk.cities.map((n) => ({ value: n, label: n }))} />
+            <input name="website" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
+          </ActionForm>
+        )}
+      </div>
+    </main>
+  );
+}

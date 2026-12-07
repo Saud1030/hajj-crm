@@ -1,0 +1,68 @@
+import { describe, it, expect, beforeAll, afterEach } from "vitest";
+import { eq } from "drizzle-orm";
+import { makeTestDb, seedCompany } from "./testdb";
+import { setSessionOverride } from "./session";
+import { db } from "@/db";
+import { applicants, registrationLinks } from "@/db/schema";
+import { registerViaLink, linkByToken } from "./join";
+import { createLink, setLinkActive, setLinkCapacity, listLinks } from "@/app/(app)/recruitment/link/actions";
+
+let a: string; let b: string;
+const s = (companyId: string) => ({ userId: "00000000-0000-0000-0000-000000000001", companyId, role: "admin" as const, name: "t" });
+const person = (n: number) => ({ fullName: `مرشح ${n}`, phone: "05000000" + String(n).padStart(2, "0"), kind: "employee" as const, nationalId: "1" + String(n).padStart(9, "0") });
+beforeAll(async () => { const d = await makeTestDb(); a = await seedCompany(d, "A"); b = await seedCompany(d, "B"); });
+afterEach(() => setSessionOverride(undefined));
+
+describe("capacity-limited registration link", () => {
+  it("accepts registrations until capacity, then closes", async () => {
+    setSessionOverride(s(a));
+    const r = await createLink(2); if (!r.ok) throw new Error();
+    expect((await registerViaLink(r.token, person(1))).ok).toBe(true);
+    expect((await registerViaLink(r.token, person(2))).ok).toBe(true);
+    const third = await registerViaLink(r.token, person(3));
+    expect(third.ok).toBe(false);
+    expect((await linkByToken(r.token))!.used).toBe(2);
+    const rows = await db.select().from(applicants).where(eq(applicants.companyId, a));
+    expect(rows.filter((x) => x.fullName.startsWith("مرشح"))).toHaveLength(2);
+    expect(rows[0].status).toBe("new");
+  });
+
+  it("never exceeds capacity under concurrent submits", async () => {
+    setSessionOverride(s(a));
+    const r = await createLink(3); if (!r.ok) throw new Error();
+    const res = await Promise.all([10, 11, 12, 13, 14, 15].map((n) => registerViaLink(r.token, person(n))));
+    expect(res.filter((x) => x.ok)).toHaveLength(3);
+    expect((await linkByToken(r.token))!.used).toBe(3);
+  });
+
+  it("rejects duplicates, missing fields, unknown and stopped links", async () => {
+    setSessionOverride(s(a));
+    const r = await createLink(5); if (!r.ok) throw new Error();
+    expect((await registerViaLink(r.token, person(20))).ok).toBe(true);
+    expect((await registerViaLink(r.token, person(20))).ok).toBe(false);
+    expect((await registerViaLink(r.token, { ...person(21), phone: "" })).ok).toBe(false);
+    expect((await registerViaLink(r.token, { ...person(22), nationalId: "٣٣٣" })).ok).toBe(true);
+    expect((await registerViaLink(r.token, { ...person(23), nationalId: "333" })).ok).toBe(false);
+    expect((await linkByToken(r.token))!.used).toBe(2);
+    expect((await registerViaLink("nope-nope-nope", person(24))).ok).toBe(false);
+    await setLinkActive((await linkByToken(r.token))!.id, false);
+    expect((await registerViaLink(r.token, person(25))).ok).toBe(false);
+  });
+
+  it("a new link stops the old one; capacity cannot drop below used; tenants are isolated", async () => {
+    setSessionOverride(s(a));
+    const r1 = await createLink(2); if (!r1.ok) throw new Error();
+    await registerViaLink(r1.token, person(30));
+    const r2 = await createLink(2); if (!r2.ok) throw new Error();
+    expect((await registerViaLink(r1.token, person(31))).ok).toBe(false);
+    const l1 = (await linkByToken(r1.token))!;
+    expect((await setLinkCapacity(l1.id, 0)).ok).toBe(false);
+    expect((await setLinkCapacity(l1.id, 1)).ok).toBe(true);
+    setSessionOverride(s(b));
+    expect((await listLinks()).find((l) => l.token === r2.token)).toBeUndefined();
+    expect((await setLinkCapacity(l1.id, 9)).ok).toBe(false);
+    // same national id in another company is not a duplicate
+    const rb = await createLink(1); if (!rb.ok) throw new Error();
+    expect((await registerViaLink(rb.token, person(30))).ok).toBe(true);
+  });
+});
