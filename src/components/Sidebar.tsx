@@ -1,6 +1,7 @@
 import { logoutAction } from "@/app/login/actions";
 import Link from "next/link";
 import Image from "next/image";
+import SidebarGroup from "./SidebarGroup";
 
 const LOGOUT = "#logout";
 export const MENU: { label: string; href?: string; children?: { label: string; href: string }[] }[] = [
@@ -94,14 +95,11 @@ export default function Sidebar({ isAdmin }: { isAdmin: boolean }) {
       </Link>
       {MENU.map((m) =>
         m.children ? (
-          <details key={m.label} open className="rounded-lg">
-            <summary className={`${item} cursor-pointer font-medium`}>{m.label}</summary>
-            <div className="pr-4 space-y-0.5">
-              {m.children.filter((c) => isAdmin || !["/hr/users", "/countries"].includes(c.href)).map((c) => c.href === LOGOUT
-                ? <form key={c.href} action={logoutAction}><button className={`${item} w-full text-right text-white/80`}>{c.label}</button></form>
-                : <Link key={c.href} href={c.href} className={`${item} text-white/80`}>{c.label}</Link>)}
-            </div>
-          </details>
+          <SidebarGroup key={m.label} label={m.label} hrefs={m.children.map((c) => c.href).filter((h) => h !== LOGOUT)}>
+            {m.children.filter((c) => isAdmin || !["/hr/users", "/countries"].includes(c.href)).map((c) => c.href === LOGOUT
+              ? <form key={c.href} action={logoutAction}><button className={`${item} w-full text-right text-white/80`}>{c.label}</button></form>
+              : <Link key={c.href} href={c.href} className={`${item} text-white/80`}>{c.label}</Link>)}
+          </SidebarGroup>
         ) : (
           (isAdmin || m.href !== "/settings") && <Link key={m.href} href={m.href!} className={item}>{m.label}</Link>
         ),
