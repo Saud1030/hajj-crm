@@ -14,7 +14,7 @@ export const Card = ({ children, title }: { children: ReactNode; title?: string 
 export function Field({ label, name, type = "text", required, defaultValue, placeholder }: { label: string; name: string; type?: string; required?: boolean; defaultValue?: string; placeholder?: string }) {
   return (
     <label className="grid gap-1 text-sm"><span className="text-gray-600">{label}{required && " *"}</span>
-      <input name={name} type={type} required={required} defaultValue={defaultValue} placeholder={placeholder} className="rounded-lg border border-gray-300 px-3 py-2" /></label>
+      <input name={name} type={type} required={required} defaultValue={defaultValue} placeholder={placeholder} className="w-full rounded-lg border border-gray-300 px-3 py-2" /></label>
   );
 }
 export function SelectField({ label, name, options, required, defaultValue }: { label: string; name: string; options: { value: string; label: string }[]; required?: boolean; defaultValue?: string }) {
