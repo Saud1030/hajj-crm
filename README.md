@@ -9,3 +9,7 @@ Next.js + Drizzle + Neon Postgres. عربي RTL.
 4. `npm run db:push` لإنشاء الجداول.
 5. `SEED_EMAIL=you@x.com SEED_PASSWORD=... npm run db:seed` لإنشاء الشركة والمدير الأول.
 6. `npm test` للاختبارات، ثم انشر على Vercel.
+
+## خريطة قوقل (بقع اليوم)
+- فعّل Maps JavaScript API في Google Cloud وأنشئ مفتاحاً مقيّداً بنطاق موقعك (HTTP referrer).
+- `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` المفتاح، و`NEXT_PUBLIC_GOOGLE_MAP_ID` (اختياري، معرّف خريطة من Cloud Console؛ الافتراضي DEMO_MAP_ID للتجربة فقط).

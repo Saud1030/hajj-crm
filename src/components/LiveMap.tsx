@@ -1,45 +1,64 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import "leaflet/dist/leaflet.css";
+import { setOptions, importLibrary } from "@googlemaps/js-api-loader";
 
 type Row = { personId: string; fullName: string; kind: string; lat: number; lng: number; accuracy: number | null; source: string; recordedAt: string };
 const fmt = (iso: string) => new Intl.DateTimeFormat("ar-SA-u-nu-latn", { timeZone: "Asia/Riyadh", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+const KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
+const MAP_ID = process.env.NEXT_PUBLIC_GOOGLE_MAP_ID || "DEMO_MAP_ID";
+
+function dot(color: string) {
+  const d = document.createElement("div");
+  d.style.cssText = `width:18px;height:18px;border-radius:50%;background:${color};border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45)`;
+  return d;
+}
 
 export default function LiveMap() {
   const el = useRef<HTMLDivElement>(null);
   const [rows, setRows] = useState<Row[]>([]);
-  const [err, setErr] = useState("");
-  const state = useRef<{ map?: import("leaflet").Map; layer?: import("leaflet").LayerGroup; fitted: boolean }>({ fitted: false });
+  const [err, setErr] = useState(KEY ? "" : "مفتاح خرائط قوقل غير مضبوط (NEXT_PUBLIC_GOOGLE_MAPS_API_KEY)");
 
   useEffect(() => {
+    if (!KEY) return;
     let stop = false;
+    let timer: ReturnType<typeof setInterval> | undefined;
     (async () => {
-      const L = await import("leaflet");
-      if (stop || !el.current || state.current.map) return;
-      const map = L.map(el.current).setView([21.4225, 39.8262], 11);
-      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(map);
-      state.current.map = map; state.current.layer = L.layerGroup().addTo(map);
+      setOptions({ key: KEY, v: "weekly", language: "ar", region: "SA" });
+      const [{ Map, InfoWindow }, { AdvancedMarkerElement }, { LatLngBounds }] = await Promise.all([importLibrary("maps"), importLibrary("marker"), importLibrary("core")]);
+      if (stop || !el.current) return;
+      const map = new Map(el.current, { center: { lat: 21.4225, lng: 39.8262 }, zoom: 11, mapId: MAP_ID });
+      const info = new InfoWindow();
+      let markers: google.maps.marker.AdvancedMarkerElement[] = [];
+      let fitted = false;
       async function load() {
         const r = await fetch("/api/locations", { cache: "no-store" });
         if (!r.ok) return setErr("تعذر جلب المواقع");
         const data: Row[] = await r.json(); setErr(""); setRows(data);
-        const layer = state.current.layer!; layer.clearLayers();
+        markers.forEach((m) => { m.map = null; }); markers = [];
         for (const p of data) {
-          const color = p.kind === "guide" ? "#c2410c" : "#1d4ed8";
-          L.circleMarker([p.lat, p.lng], { radius: 9, color, fillColor: color, fillOpacity: 0.8 }).bindTooltip(`${p.fullName} — ${fmt(p.recordedAt)}`, { permanent: false }).addTo(layer);
+          const m = new AdvancedMarkerElement({ map, position: { lat: p.lat, lng: p.lng }, title: p.fullName, content: dot(p.kind === "guide" ? "#c2410c" : "#1d4ed8"), gmpClickable: true });
+          m.addEventListener("gmp-click", () => {
+            const box = document.createElement("div"); box.style.direction = "rtl";
+            box.textContent = `${p.fullName} — آخر ظهور ${fmt(p.recordedAt)}`;
+            info.setContent(box); info.open({ anchor: m, map });
+          });
+          markers.push(m);
         }
-        if (data.length && !state.current.fitted) { map.fitBounds(L.latLngBounds(data.map((p) => [p.lat, p.lng] as [number, number])).pad(0.2), { maxZoom: 16 }); state.current.fitted = true; }
+        if (data.length && !fitted) {
+          const b = new LatLngBounds(); data.forEach((p) => b.extend({ lat: p.lat, lng: p.lng }));
+          map.fitBounds(b, 60); fitted = true;
+          if (data.length === 1) map.setZoom(16);
+        }
       }
       await load();
-      const t = setInterval(load, 30_000);
-      (state.current as { timer?: ReturnType<typeof setInterval> }).timer = t;
-    })();
-    return () => { stop = true; clearInterval((state.current as { timer?: ReturnType<typeof setInterval> }).timer); state.current.map?.remove(); state.current.map = undefined; };
+      timer = setInterval(load, 30_000);
+    })().catch(() => setErr("تعذر تحميل خرائط قوقل، تأكد من المفتاح وتفعيل Maps JavaScript API"));
+    return () => { stop = true; if (timer) clearInterval(timer); };
   }, []);
 
   return (
     <div className="space-y-3">
-      <div ref={el} className="h-[480px] w-full rounded-xl shadow-sm z-0" />
+      <div ref={el} className="h-[480px] w-full rounded-xl bg-gray-200 shadow-sm" />
       {err && <p className="text-red-700 text-sm">{err}</p>}
       <p className="text-sm text-gray-500">{rows.length} على الخريطة · موظف (أزرق) · مرشد (برتقالي) · يتحدث كل 30 ثانية</p>
       <div className="overflow-x-auto rounded-xl bg-white shadow-sm">
