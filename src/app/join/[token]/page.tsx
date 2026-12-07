@@ -1,5 +1,7 @@
 import Image from "next/image";
 import { Field, SelectField } from "@/components/ui";
+import LangToggle from "@/components/LangToggle";
+import { getLang } from "@/lib/i18n/lang";
 import ActionForm from "@/components/ActionForm";
 import IdScanner from "@/components/IdScanner";
 import PhotoUpload from "@/components/PhotoUpload";
@@ -10,11 +12,13 @@ export const dynamic = "force-dynamic";
 
 export default async function JoinPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
+  const lang = await getLang();
   const link = await linkByToken(token);
   const closed = linkClosedReason(link);
   const lk = !closed && link ? await joinLookups(link.companyId) : null;
   return (
     <main className="mx-auto max-w-lg p-4">
+      <div className="mb-2 flex justify-end"><LangToggle lang={lang} /></div>
       <div className="mb-4 flex items-center justify-center rounded-xl bg-white p-3 shadow">
         <Image src="/logo.png" alt="مايتي هاندز" width={60} height={52} className="h-auto w-14" />
       </div>

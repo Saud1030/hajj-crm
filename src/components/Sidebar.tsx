@@ -2,6 +2,8 @@ import { logoutAction } from "@/app/login/actions";
 import Link from "next/link";
 import Image from "next/image";
 import SidebarGroup from "./SidebarGroup";
+import LangToggle from "./LangToggle";
+import { getLang } from "@/lib/i18n/lang";
 
 const LOGOUT = "#logout";
 export const MENU: { label: string; href?: string; children?: { label: string; href: string }[] }[] = [
@@ -87,7 +89,8 @@ export const MENU: { label: string; href?: string; children?: { label: string; h
   ] },
 ];
 
-export default function Sidebar({ isAdmin }: { isAdmin: boolean }) {
+export default async function Sidebar({ isAdmin }: { isAdmin: boolean }) {
+  const lang = await getLang();
   const item = "block rounded-lg px-4 py-2.5 hover:bg-white/10";
   return (
     <aside className="print:hidden w-64 shrink-0 bg-[#3b4a7a] text-white sticky top-0 h-screen overflow-y-auto self-start p-3 space-y-1 text-sm">
@@ -105,6 +108,7 @@ export default function Sidebar({ isAdmin }: { isAdmin: boolean }) {
           (isAdmin || m.href !== "/settings") && <Link key={m.href} href={m.href!} className={item}>{m.label}</Link>
         ),
       )}
+      <div className="pt-3"><LangToggle lang={lang} className="text-white/80" /></div>
     </aside>
   );
 }
