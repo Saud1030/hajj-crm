@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import ActionForm from "@/components/ActionForm";
 import { Field } from "@/components/ui";
 import { loginAction } from "./actions";
@@ -15,6 +16,7 @@ export default function Login() {
           <Field label="البريد الإلكتروني" name="email" type="email" required />
           <Field label="كلمة المرور" name="password" type="password" required />
         </ActionForm>
+        <p className="mt-4 text-sm text-center">ما عندك حساب؟ <Link href="/request-account" className="text-[#3b4a7a] underline">اطلب حساب جديد</Link></p>
       </div>
     </main>
   );

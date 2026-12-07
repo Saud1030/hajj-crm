@@ -306,3 +306,14 @@ export const registrationLinks = pgTable("registration_links", {
   active: boolean("active").notNull().default(true),
   createdAt: createdAt(),
 });
+
+/** Self-service account requests from the login page; nothing can sign in until an admin approves. */
+export const accountRequests = pgTable("account_requests", {
+  id: id(), companyId: companyId(),
+  name: text("name").notNull(),
+  email: text("email").notNull(),
+  phone: text("phone"),
+  passwordHash: text("password_hash").notNull(),
+  status: text("status").$type<"pending" | "approved" | "rejected">().notNull().default("pending"),
+  createdAt: createdAt(),
+});

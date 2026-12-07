@@ -38,6 +38,7 @@ export const MENU: { label: string; href?: string; children?: { label: string; h
     { label: "التسميات", href: "/hr/titles" },
     { label: "إدارة الاتفاق", href: "/hr/contracts" },
     { label: "إدارة المستخدمين", href: "/hr/users" },
+    { label: "طلبات الحسابات", href: "/hr/requests" },
     { label: "حالة طوارئ", href: "/hr/emergencies" },
     { label: "حقوق التعيين", href: "/hr/entitlements" },
   ] },
@@ -96,7 +97,7 @@ export default function Sidebar({ isAdmin }: { isAdmin: boolean }) {
       {MENU.map((m) =>
         m.children ? (
           <SidebarGroup key={m.label} label={m.label} hrefs={m.children.map((c) => c.href).filter((h) => h !== LOGOUT)}>
-            {m.children.filter((c) => isAdmin || !["/hr/users", "/countries"].includes(c.href)).map((c) => c.href === LOGOUT
+            {m.children.filter((c) => isAdmin || !["/hr/users", "/hr/requests", "/countries"].includes(c.href)).map((c) => c.href === LOGOUT
               ? <form key={c.href} action={logoutAction}><button className={`${item} w-full text-right text-white/80`}>{c.label}</button></form>
               : <Link key={c.href} href={c.href} className={`${item} text-white/80`}>{c.label}</Link>)}
           </SidebarGroup>
