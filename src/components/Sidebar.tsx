@@ -3,7 +3,9 @@ import Link from "next/link";
 
 const LOGOUT = "#logout";
 export const MENU: { label: string; href?: string; children?: { label: string; href: string }[] }[] = [
-  { label: "لوحة التحكم", href: "/" },
+  { label: "لوحة التحكم", children: [
+    { label: "لوحة القيادة", href: "/" },
+  ] },
   { label: "التوظيف", children: [
     { label: "بحث", href: "/recruitment" },
     { label: "تسجيل المرشح", href: "/recruitment/register" },
