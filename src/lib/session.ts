@@ -5,7 +5,11 @@ export type Role = "admin" | "data_entry";
 export type SessionUser = { userId: string; companyId: string; role: Role; name: string };
 
 const COOKIE = "hajj_session";
-const key = () => new TextEncoder().encode(process.env.SESSION_SECRET ?? "dev-only-secret-change-me");
+const key = () => {
+  const secret = process.env.SESSION_SECRET || (process.env.NODE_ENV === "production" ? "" : "dev-only-secret-change-me");
+  if (!secret) throw new Error("SESSION_SECRET must be set in production");
+  return new TextEncoder().encode(secret);
+};
 
 let override: SessionUser | null | undefined;
 /** Tests: pass a user, null (logged out) or undefined (use real cookies). */

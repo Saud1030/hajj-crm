@@ -61,7 +61,7 @@ export async function searchPeople(f: Filters = {}) {
   const s = await requireRole("admin", "data_entry");
   const conds = [eq(people.companyId, s.companyId)];
   if (f.q?.trim()) {
-    const q = `%${normalizeDigits(f.q.trim()) === f.q.trim().replace(/[\s\-]/g, "") ? f.q.trim() : f.q.trim()}%`;
+    const q = `%${f.q.trim()}%`;
     const qd = `%${normalizeDigits(f.q)}%`;
     conds.push(or(ilike(people.fullName, q), ilike(people.nationalId, qd), ilike(people.phone, qd))!);
   }
