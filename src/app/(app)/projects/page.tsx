@@ -1,20 +1,22 @@
 import Link from "next/link";
-import { Page, Card, Field, Table } from "@/components/ui";
+import { Page, Card, Field, SelectField, Table } from "@/components/ui";
 import ActionForm from "@/components/ActionForm";
+import { listPartners } from "../org/actions";
 import { listProjects, createProjectAction } from "./actions";
 
 export default async function Projects() {
-  const rows = await listProjects();
+  const [rows, partners] = await Promise.all([listProjects(), listPartners()]);
   return (
-    <Page title="المشاريع والعمليات">
+    <Page title="إدارة المشاريع">
       <Card title="مشروع جديد">
         <ActionForm action={createProjectAction}>
           <Field label="الاسم" name="name" required />
+          <SelectField label="الشركة" name="partnerCompanyId" options={[{ value: "", label: "—" }, ...partners.map((c) => ({ value: c.id, label: c.name }))]} />
           <Field label="البداية" name="startDate" type="date" />
           <Field label="النهاية" name="endDate" type="date" />
         </ActionForm>
       </Card>
-      <Table head={["المشروع", "البداية", "النهاية"]} rows={rows.map((p) => [<Link key="l" href={`/projects/${p.id}`} className="text-[#3b4a7a] underline">{p.name}</Link>, p.startDate ?? "—", p.endDate ?? "—"])} />
+      <Table head={["المشروع", "الشركة", "البداية", "النهاية"]} rows={rows.map((p) => [<Link key="l" href={`/projects/${p.id}`} className="text-[#3b4a7a] underline">{p.name}</Link>, p.partnerName ?? "—", p.startDate ?? "—", p.endDate ?? "—"])} />
     </Page>
   );
 }

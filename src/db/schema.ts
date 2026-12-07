@@ -36,6 +36,7 @@ export const people = pgTable("people", {
   photoUrl: text("photo_url"),
   notes: text("notes"),
   trackToken: text("track_token").unique(),
+  departmentId: uuid("department_id"),
   createdAt: createdAt(),
 }, (t) => [uniqueIndex("people_company_national_id").on(t.companyId, t.nationalId)]);
 
@@ -91,6 +92,7 @@ export const projects = pgTable("projects", {
   startDate: date("start_date"),
   endDate: date("end_date"),
   status: text("status").$type<"active" | "done">().notNull().default("active"),
+  partnerCompanyId: uuid("partner_company_id"),
 });
 
 export const projectAssignments = pgTable("project_assignments", {
@@ -201,3 +203,40 @@ export const handovers = pgTable("handovers", {
   createdBy: uuid("created_by").notNull(),
   createdAt: createdAt(),
 });
+
+export const partnerCompanies = pgTable("partner_companies", {
+  id: id(), companyId: companyId(),
+  name: text("name").notNull(),
+  contactName: text("contact_name"),
+  phone: text("phone"),
+  createdAt: createdAt(),
+});
+
+export const offices = pgTable("offices", {
+  id: id(), companyId: companyId(),
+  name: text("name").notNull(),
+  city: text("city"),
+  address: text("address"),
+  phone: text("phone"),
+  managerPersonId: uuid("manager_person_id"),
+});
+
+export const departments = pgTable("departments", {
+  id: id(), companyId: companyId(),
+  name: text("name").notNull(),
+  officeId: uuid("office_id"),
+  headPersonId: uuid("head_person_id"),
+});
+
+export const teams = pgTable("teams", {
+  id: id(), companyId: companyId(),
+  name: text("name").notNull(),
+  projectId: uuid("project_id"),
+  leaderPersonId: uuid("leader_person_id"),
+});
+
+export const teamMembers = pgTable("team_members", {
+  id: id(), companyId: companyId(),
+  teamId: uuid("team_id").notNull(),
+  personId: uuid("person_id").notNull(),
+}, (t) => [uniqueIndex("team_members_unique").on(t.teamId, t.personId)]);

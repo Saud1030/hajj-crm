@@ -2,21 +2,26 @@
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
-import { projects, projectAssignments, people } from "@/db/schema";
+import { projects, projectAssignments, people, partnerCompanies } from "@/db/schema";
 import { requireRole } from "@/lib/guard";
 import { personInCompany, projectInCompany, NO_PERSON } from "@/lib/ownership";
 import type { FormState } from "@/components/ActionForm";
 
-export async function createProject(i: { name: string; startDate?: string; endDate?: string }) {
+export async function createProject(i: { name: string; startDate?: string; endDate?: string; partnerCompanyId?: string }) {
   const s = await requireRole("admin", "data_entry");
   if (!i.name?.trim()) return { ok: false as const, error: "اسم المشروع مطلوب" };
   if (i.startDate && i.endDate && i.endDate < i.startDate) return { ok: false as const, error: "تاريخ النهاية قبل البداية" };
-  const [p] = await db.insert(projects).values({ companyId: s.companyId, name: i.name.trim(), startDate: i.startDate || null, endDate: i.endDate || null }).returning({ id: projects.id });
+  if (i.partnerCompanyId) {
+    const [pc] = /^[0-9a-f-]{36}$/i.test(i.partnerCompanyId) ? await db.select({ id: partnerCompanies.id }).from(partnerCompanies).where(and(eq(partnerCompanies.id, i.partnerCompanyId), eq(partnerCompanies.companyId, s.companyId))) : [];
+    if (!pc) return { ok: false as const, error: "الشركة غير موجودة" };
+  }
+  const [p] = await db.insert(projects).values({ companyId: s.companyId, partnerCompanyId: i.partnerCompanyId || null, name: i.name.trim(), startDate: i.startDate || null, endDate: i.endDate || null }).returning({ id: projects.id });
   return { ok: true as const, id: p.id };
 }
 export async function listProjects() {
   const s = await requireRole("admin", "data_entry");
-  return db.select().from(projects).where(eq(projects.companyId, s.companyId));
+  return db.select({ id: projects.id, name: projects.name, startDate: projects.startDate, endDate: projects.endDate, status: projects.status, partnerName: partnerCompanies.name })
+    .from(projects).leftJoin(partnerCompanies, eq(partnerCompanies.id, projects.partnerCompanyId)).where(eq(projects.companyId, s.companyId));
 }
 export async function assignPerson(projectId: string, personId: string) {
   const s = await requireRole("admin", "data_entry");
@@ -37,7 +42,7 @@ export async function listAssigned(projectId: string) {
     .where(and(eq(projectAssignments.projectId, projectId), eq(projectAssignments.companyId, s.companyId)));
 }
 export async function createProjectAction(_p: FormState, fd: FormData): Promise<FormState> {
-  const r = await createProject({ name: String(fd.get("name")), startDate: String(fd.get("startDate") ?? ""), endDate: String(fd.get("endDate") ?? "") });
+  const r = await createProject({ name: String(fd.get("name")), startDate: String(fd.get("startDate") ?? ""), endDate: String(fd.get("endDate") ?? ""), partnerCompanyId: String(fd.get("partnerCompanyId") ?? "") || undefined });
   if (r.ok) revalidatePath("/projects");
   return r.ok ? { ok: true } : r;
 }

@@ -39,7 +39,13 @@ export const MENU: { label: string; href?: string; children?: { label: string; h
     { label: "إضافة مركبة", href: "/vehicles" },
     { label: "التسليم والاستلام", href: "/handovers" },
   ] },
-  { label: "المشاريع والعمليات", href: "/projects" },
+  { label: "المشاريع والعمليات", children: [
+    { label: "إدارة المشاريع", href: "/projects" },
+    { label: "الشركات", href: "/companies" },
+    { label: "مكتب الشركة", href: "/offices" },
+    { label: "الأقسام", href: "/departments" },
+    { label: "إدارة الفريق", href: "/teams" },
+  ] },
   { label: "البيانات الأساسية / الإعدادات", href: "/settings" },
   { label: "الحساب", href: "/account" },
 ];
