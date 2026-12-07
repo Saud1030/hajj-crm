@@ -55,6 +55,7 @@ export const MENU: { label: string; href?: string; children?: { label: string; h
   { label: "الزي الرسمي", children: [
     { label: "إدارة الزي الرسمي", href: "/uniforms" },
     { label: "تقرير موحد", href: "/uniforms/report" },
+    { label: "تقرير مكتب موحد", href: "/uniforms/office-report" },
   ] },
   { label: "الإقامات والجهات الحكومية", children: [
     { label: "الإقامات", href: "/residencies" },
@@ -85,7 +86,7 @@ export const MENU: { label: string; href?: string; children?: { label: string; h
 export default function Sidebar({ isAdmin }: { isAdmin: boolean }) {
   const item = "block rounded-lg px-4 py-2.5 hover:bg-white/10";
   return (
-    <aside className="w-64 shrink-0 bg-[#3b4a7a] text-white min-h-screen p-3 space-y-1 text-sm">
+    <aside className="print:hidden w-64 shrink-0 bg-[#3b4a7a] text-white min-h-screen p-3 space-y-1 text-sm">
       {MENU.map((m) =>
         m.children ? (
           <details key={m.label} open className="rounded-lg">

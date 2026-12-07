@@ -195,6 +195,7 @@ export const uniforms = pgTable("uniforms", {
   size: text("size"),
   issuedAt: date("issued_at").notNull(),
   returnedAt: date("returned_at"),
+  printedAt: date("printed_at"),
 });
 
 export const tasks = pgTable("tasks", {

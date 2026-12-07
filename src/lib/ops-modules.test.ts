@@ -106,3 +106,33 @@ describe("uniform report", () => {
     expect(rows.find((r) => r.item === "قبعة")).toMatchObject({ issued: 1, returned: 0, outstanding: 1 });
   });
 });
+
+import { markPrinted, uniformOfficeReport } from "@/app/(app)/uniforms/actions";
+import { buildOfficeReport } from "./uniform-report";
+describe("uniform office report", () => {
+  it("groups by title and size, counts printed, ignores nothing silently", () => {
+    const g = buildOfficeReport([
+      { title: "Administrator", size: "M", printed: false }, { title: "Administrator", size: "L", printed: true },
+      { title: null, size: "XL", printed: false }, { title: "Administrator", size: "قياس غريب", printed: false },
+    ]);
+    const admin = g.find((x) => x.title === "Administrator")!;
+    expect(admin.rows.length).toBe(8);
+    expect(admin.rows.find((r) => r.size === "M")).toMatchObject({ required: 1, printed: 0 });
+    expect(admin.rows.find((r) => r.size === "L")).toMatchObject({ required: 1, printed: 1 });
+    expect(admin.rows.find((r) => r.size === "OTHER")!.label).toBe("غير محدد");
+    expect([admin.required, admin.printed]).toEqual([3, 1]);
+    expect(g.find((x) => x.title === "بدون مسمى")!.required).toBe(1);
+  });
+  it("marks printed once and stays company-scoped", async () => {
+    setSessionOverride(s(a));
+    await issueUniform({ personId: pa, item: "قميص", size: "M" });
+    const u = (await listUniforms()).find((x) => x.item === "قميص")!;
+    expect((await markPrinted(u.id)).ok).toBe(true);
+    expect((await markPrinted(u.id)).ok).toBe(false);
+    const rep = await uniformOfficeReport();
+    expect(rep.reduce((t, x) => t + x.printed, 0)).toBe(1);
+    setSessionOverride(s(b));
+    expect(await uniformOfficeReport()).toEqual([]);
+    expect((await markPrinted(u.id)).ok).toBe(false);
+  });
+});
