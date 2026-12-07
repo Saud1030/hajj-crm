@@ -29,7 +29,7 @@ function setField(name: string, value: string) {
   return true;
 }
 
-export default function IdScanner() {
+export default function IdScanner({ card }: { card?: boolean } = {}) {
   const [state, setState] = useState<"idle" | "busy" | "done" | "fail">("idle");
   const [msg, setMsg] = useState("");
 
@@ -59,6 +59,19 @@ export default function IdScanner() {
     }
   }
 
+  if (card) return (
+    <div className="min-w-0">
+      <label className={`flex cursor-pointer items-center gap-4 rounded-2xl bg-gradient-to-l from-[#260b14] to-[#3b4a7a] p-4 text-white shadow-md transition active:scale-[.99] ${state === "busy" ? "opacity-70" : ""}`}>
+        <input type="file" accept="image/*" multiple disabled={state === "busy"} onChange={(e) => onFiles(e.target.files)} className="sr-only" />
+        <span className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-white/15 text-3xl" aria-hidden>{state === "busy" ? "⏳" : "🪪"}</span>
+        <span className="min-w-0 grid gap-0.5">
+          <span className="text-base font-semibold">صوّر الهوية أو الإقامة وتتعبّى البيانات تلقائياً (الوجه والخلف أفضل)</span>
+          <span className="text-xs text-white/70">القراءة تتم داخل جوالك، والصورة ما ترفع لأي جهة.</span>
+        </span>
+      </label>
+      {msg && <p className={`mt-2 rounded-xl px-3 py-2 text-sm ${state === "fail" ? "bg-red-50 text-red-700" : state === "done" ? "bg-emerald-50 text-emerald-800" : "bg-gray-100 text-gray-600"}`}>{msg}</p>}
+    </div>
+  );
   return (
     <div className="sm:col-span-2 rounded-lg border border-dashed border-[#3b4a7a] bg-[#3b4a7a]/5 p-3 text-sm">
       <label className="grid gap-1">

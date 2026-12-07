@@ -28,6 +28,10 @@ export const EN: Record<string, string> = {
   "الشخص": "Person", "الموظفون": "Employees", "المرشدون": "Guides", "الموظف": "Employee", "رقم": "No.", "تاريخ": "Date", "التاريخ": "Date", "الوقت": "Time", "السبب": "Reason",
   "الوصف": "Description", "العنوان": "Title", "المبلغ": "Amount", "البند": "Item", "الدور": "Role", "البريد": "Email", "البريد الإلكتروني": "Email", "كلمة المرور": "Password",
   "الحالية": "Current", "الجديدة": "New", "مثال": "Example", "من": "From", "إلى": "To", "م": "m", "ثانية": "s", "ميجا": "MB", "جديد": "New", "مطلوب": "Required",
+  "أهلاً بك في موسم الحج": "Welcome to the Hajj season", "سجّل بياناتك للانضمام إلى فريق مايتي هاندز": "Register your details to join the Mighty Hands team",
+  "صوّر هويتك": "Photograph your ID", "بياناتك": "Your details", "الصور": "Photos", "اضغط للتصوير أو الاختيار": "Tap to take or choose a photo", "اضغط لتغيير الصورة": "Tap to change the photo",
+  "صورة واضحة للوجه": "A clear photo of your face", "بدون انعكاس وبإضاءة واضحة": "No glare, clear lighting", "جارٍ الإرسال...": "Sending...", "تم استلام بياناتك": "Your details were received",
+  "شكراً لك، سيتواصل معك فريق مايتي هاندز قريباً.": "Thank you, the Mighty Hands team will contact you soon.", "بياناتك تُستخدم لأغراض التوظيف فقط": "Your data is used for recruitment purposes only",
   // login & public
   "تسجيل الدخول": "Sign in", "دخول": "Sign in", "اطلب حساب جديد": "Request a new account", "ما عندك حساب؟": "No account?", "رجوع لتسجيل الدخول": "Back to sign in",
   "إرسال الطلب": "Submit request", "طلب حساب جديد": "New account request", "مرحباً": "Welcome", "البريد أو كلمة المرور غير صحيحة": "Email or password is incorrect",
