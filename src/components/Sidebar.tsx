@@ -1,0 +1,43 @@
+import Link from "next/link";
+
+export const MENU: { label: string; href?: string; children?: { label: string; href: string }[] }[] = [
+  { label: "لوحة التحكم", href: "/" },
+  { label: "التوظيف", href: "/recruitment" },
+  { label: "الموارد البشرية", children: [
+    { label: "الموظفون والمرشدون", href: "/people" },
+    { label: "التسميات", href: "/hr/titles" },
+    { label: "إدارة الاتفاق", href: "/hr/contracts" },
+    { label: "إدارة المستخدمين", href: "/hr/users" },
+    { label: "حالة طوارئ", href: "/hr/emergencies" },
+    { label: "حقوق التعيين", href: "/hr/entitlements" },
+  ] },
+  { label: "الحضور والموقع", href: "/attendance" },
+  { label: "المخالفات والجزاءات", href: "/violations" },
+  { label: "المصروفات", href: "/expenses" },
+  { label: "الزي الرسمي", href: "/uniforms" },
+  { label: "الإقامات والجهات الحكومية", href: "/residencies" },
+  { label: "المهام والتواصل", href: "/tasks" },
+  { label: "المشاريع والعمليات", href: "/projects" },
+  { label: "البيانات الأساسية / الإعدادات", href: "/settings" },
+  { label: "الحساب", href: "/account" },
+];
+
+export default function Sidebar({ isAdmin }: { isAdmin: boolean }) {
+  const item = "block rounded-lg px-4 py-2.5 hover:bg-white/10";
+  return (
+    <aside className="w-64 shrink-0 bg-[#3b4a7a] text-white min-h-screen p-3 space-y-1 text-sm">
+      {MENU.map((m) =>
+        m.children ? (
+          <details key={m.label} open className="rounded-lg">
+            <summary className={`${item} cursor-pointer font-medium`}>{m.label}</summary>
+            <div className="pr-4 space-y-0.5">
+              {m.children.filter((c) => isAdmin || c.href !== "/hr/users").map((c) => <Link key={c.href} href={c.href} className={`${item} text-white/80`}>{c.label}</Link>)}
+            </div>
+          </details>
+        ) : (
+          (isAdmin || m.href !== "/settings") && <Link key={m.href} href={m.href!} className={item}>{m.label}</Link>
+        ),
+      )}
+    </aside>
+  );
+}

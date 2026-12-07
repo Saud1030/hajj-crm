@@ -1,0 +1,150 @@
+import { pgTable, uuid, text, date, timestamp, numeric, uniqueIndex, boolean } from "drizzle-orm/pg-core";
+
+const id = () => uuid("id").primaryKey().defaultRandom();
+const companyId = () => uuid("company_id").notNull();
+const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
+
+export const companies = pgTable("companies", { id: id(), name: text("name").notNull(), createdAt: createdAt() });
+
+export const users = pgTable("users", {
+  id: id(), companyId: companyId(),
+  email: text("email").notNull().unique(),
+  passwordHash: text("password_hash").notNull(),
+  name: text("name").notNull(),
+  role: text("role").$type<"admin" | "data_entry">().notNull(),
+  active: boolean("active").notNull().default(true),
+  createdAt: createdAt(),
+});
+
+export const lookups = pgTable("lookups", {
+  id: id(), companyId: companyId(),
+  kind: text("kind").$type<"city" | "nationality" | "expense_category" | "title">().notNull(),
+  name: text("name").notNull(),
+});
+
+export const people = pgTable("people", {
+  id: id(), companyId: companyId(),
+  kind: text("kind").$type<"employee" | "guide">().notNull(),
+  fullName: text("full_name").notNull(),
+  nationalId: text("national_id").notNull(),
+  phone: text("phone"),
+  nationality: text("nationality"),
+  city: text("city"),
+  title: text("title"),
+  status: text("status").$type<"active" | "inactive">().notNull().default("active"),
+  photoUrl: text("photo_url"),
+  notes: text("notes"),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("people_company_national_id").on(t.companyId, t.nationalId)]);
+
+export const applicants = pgTable("applicants", {
+  id: id(), companyId: companyId(),
+  fullName: text("full_name").notNull(),
+  phone: text("phone"),
+  kind: text("kind").$type<"employee" | "guide">().notNull(),
+  status: text("status").$type<"new" | "accepted" | "rejected">().notNull().default("new"),
+  personId: uuid("person_id"),
+  createdAt: createdAt(),
+});
+
+export const residencies = pgTable("residencies", {
+  id: id(), companyId: companyId(),
+  personId: uuid("person_id").notNull(),
+  number: text("number").notNull(),
+  expiryDate: date("expiry_date").notNull(),
+  docUrl: text("doc_url"),
+});
+
+export const contracts = pgTable("contracts", {
+  id: id(), companyId: companyId(),
+  personId: uuid("person_id").notNull(),
+  startDate: date("start_date").notNull(),
+  endDate: date("end_date").notNull(),
+  salary: numeric("salary", { precision: 12, scale: 2 }),
+  docUrl: text("doc_url"),
+});
+
+export const entitlements = pgTable("entitlements", {
+  id: id(), companyId: companyId(),
+  personId: uuid("person_id").notNull(),
+  item: text("item").notNull(),
+  amount: numeric("amount", { precision: 12, scale: 2 }),
+  notes: text("notes"),
+});
+
+export const emergencies = pgTable("emergencies", {
+  id: id(), companyId: companyId(),
+  personId: uuid("person_id").notNull(),
+  type: text("type").notNull(),
+  date: date("date").notNull(),
+  description: text("description"),
+  status: text("status").$type<"open" | "closed">().notNull().default("open"),
+});
+
+export const projects = pgTable("projects", {
+  id: id(), companyId: companyId(),
+  name: text("name").notNull(),
+  startDate: date("start_date"),
+  endDate: date("end_date"),
+  status: text("status").$type<"active" | "done">().notNull().default("active"),
+});
+
+export const projectAssignments = pgTable("project_assignments", {
+  id: id(), companyId: companyId(),
+  projectId: uuid("project_id").notNull(),
+  personId: uuid("person_id").notNull(),
+}, (t) => [uniqueIndex("assign_unique").on(t.projectId, t.personId)]);
+
+export const attendance = pgTable("attendance", {
+  id: id(), companyId: companyId(),
+  personId: uuid("person_id").notNull(),
+  projectId: uuid("project_id"),
+  workDate: date("work_date").notNull(),
+  checkIn: timestamp("check_in", { withTimezone: true }).notNull(),
+  checkOut: timestamp("check_out", { withTimezone: true }),
+  location: text("location"),
+});
+
+export const violations = pgTable("violations", {
+  id: id(), companyId: companyId(),
+  personId: uuid("person_id").notNull(),
+  date: date("date").notNull(),
+  description: text("description").notNull(),
+  penaltyAmount: numeric("penalty_amount", { precision: 12, scale: 2 }).notNull().default("0"),
+});
+
+export const expenses = pgTable("expenses", {
+  id: id(), companyId: companyId(),
+  personId: uuid("person_id"),
+  projectId: uuid("project_id"),
+  amount: numeric("amount", { precision: 12, scale: 2 }).notNull(),
+  date: date("date").notNull(),
+  category: text("category"),
+  description: text("description"),
+});
+
+export const uniforms = pgTable("uniforms", {
+  id: id(), companyId: companyId(),
+  personId: uuid("person_id").notNull(),
+  item: text("item").notNull(),
+  size: text("size"),
+  issuedAt: date("issued_at").notNull(),
+  returnedAt: date("returned_at"),
+});
+
+export const tasks = pgTable("tasks", {
+  id: id(), companyId: companyId(),
+  title: text("title").notNull(),
+  dueDate: date("due_date"),
+  assigneeUserId: uuid("assignee_user_id"),
+  status: text("status").$type<"open" | "done">().notNull().default("open"),
+  reminderAt: date("reminder_at"),
+});
+
+export const communications = pgTable("communications", {
+  id: id(), companyId: companyId(),
+  personId: uuid("person_id").notNull(),
+  note: text("note").notNull(),
+  createdBy: uuid("created_by").notNull(),
+  createdAt: createdAt(),
+});
