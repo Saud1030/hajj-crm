@@ -55,6 +55,8 @@ export const residencies = pgTable("residencies", {
   number: text("number").notNull(),
   expiryDate: date("expiry_date").notNull(),
   docUrl: text("doc_url"),
+  restrictedAt: date("restricted_at"),
+  restrictionReason: text("restriction_reason"),
 });
 
 export const contracts = pgTable("contracts", {

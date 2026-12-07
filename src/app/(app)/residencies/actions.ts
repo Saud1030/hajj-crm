@@ -1,5 +1,5 @@
 "use server";
-import { and, eq, asc } from "drizzle-orm";
+import { and, eq, asc, desc, isNull, isNotNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { residencies, people } from "@/db/schema";
@@ -35,5 +35,36 @@ export async function deleteResidency(id: string) {
 export async function addResidencyAction(_p: FormState, fd: FormData): Promise<FormState> {
   const r = await addResidency({ personId: String(fd.get("personId")), number: String(fd.get("number")), expiryDate: String(fd.get("expiryDate")), docUrl: String(fd.get("docUrl") ?? "") });
   if (r.ok) revalidatePath("/residencies");
+  return r;
+}
+
+export async function restrictResidency(id: string, reason: string, date = todayInRiyadh()) {
+  const s = await requireRole("admin", "data_entry");
+  if (!reason?.trim()) return { ok: false as const, error: "سبب التقييد مطلوب" };
+  const [r] = await db.select({ id: residencies.id }).from(residencies).where(and(eq(residencies.id, id), eq(residencies.companyId, s.companyId)));
+  if (!r) return { ok: false as const, error: "الإقامة غير موجودة" };
+  await db.update(residencies).set({ restrictedAt: date, restrictionReason: reason.trim() }).where(eq(residencies.id, id));
+  return { ok: true as const };
+}
+export async function liftRestriction(id: string) {
+  const s = await requireRole("admin", "data_entry");
+  await db.update(residencies).set({ restrictedAt: null, restrictionReason: null }).where(and(eq(residencies.id, id), eq(residencies.companyId, s.companyId)));
+  revalidatePath("/residencies/restricted");
+}
+export async function listRestricted() {
+  const s = await requireRole("admin", "data_entry");
+  return db.select({ id: residencies.id, number: residencies.number, restrictedAt: residencies.restrictedAt, reason: residencies.restrictionReason, personName: people.fullName })
+    .from(residencies).innerJoin(people, eq(people.id, residencies.personId))
+    .where(and(eq(residencies.companyId, s.companyId), isNotNull(residencies.restrictedAt))).orderBy(desc(residencies.restrictedAt));
+}
+export async function listUnrestricted() {
+  const s = await requireRole("admin", "data_entry");
+  return db.select({ id: residencies.id, number: residencies.number, personName: people.fullName })
+    .from(residencies).innerJoin(people, eq(people.id, residencies.personId))
+    .where(and(eq(residencies.companyId, s.companyId), isNull(residencies.restrictedAt)));
+}
+export async function restrictResidencyAction(_p: FormState, fd: FormData): Promise<FormState> {
+  const r = await restrictResidency(String(fd.get("residencyId")), String(fd.get("reason")));
+  if (r.ok) revalidatePath("/residencies/restricted");
   return r;
 }

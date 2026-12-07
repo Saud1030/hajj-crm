@@ -29,7 +29,10 @@ export const MENU: { label: string; href?: string; children?: { label: string; h
     { label: "إدارة الزي الرسمي", href: "/uniforms" },
     { label: "تقرير موحد", href: "/uniforms/report" },
   ] },
-  { label: "الإقامات والجهات الحكومية", href: "/residencies" },
+  { label: "الإقامات والجهات الحكومية", children: [
+    { label: "الإقامات", href: "/residencies" },
+    { label: "إقامة مقيدة من قبل الحكومة", href: "/residencies/restricted" },
+  ] },
   { label: "المهام والتواصل", href: "/tasks" },
   { label: "المشاريع والعمليات", href: "/projects" },
   { label: "البيانات الأساسية / الإعدادات", href: "/settings" },

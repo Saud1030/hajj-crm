@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, afterEach } from "vitest";
 import { makeTestDb, seedCompany } from "./testdb";
 import { setSessionOverride } from "./session";
 import { createPerson, searchPeople } from "@/app/(app)/people/actions";
-import { addResidency, listResidencies, listExpiring } from "@/app/(app)/residencies/actions";
+import { addResidency, listResidencies, listExpiring, restrictResidency, liftRestriction, listRestricted, listUnrestricted } from "@/app/(app)/residencies/actions";
 import { addContract } from "@/app/(app)/hr/contracts/actions";
 import { addEntitlement } from "@/app/(app)/hr/entitlements/actions";
 import { addEmergency, listEmergencies, closeEmergency } from "@/app/(app)/hr/emergencies/actions";
@@ -84,5 +84,22 @@ describe("projects", () => {
     await assignPerson(p.id, pa); await assignPerson(p.id, pa);
     expect((await listAssigned(p.id)).length).toBe(1);
     expect((await assignPerson(p.id, pb)).ok).toBe(false);
+  });
+});
+
+describe("restricted residencies", () => {
+  it("needs a reason, lists restricted, lifts, and is company-scoped", async () => {
+    setSessionOverride(s(a));
+    const [r] = await listUnrestricted();
+    expect((await restrictResidency(r.id, " ")).ok).toBe(false);
+    expect((await restrictResidency(r.id, "مخالفة نظام العمل", "2026-12-07")).ok).toBe(true);
+    expect((await listRestricted()).map((x) => x.reason)).toEqual(["مخالفة نظام العمل"]);
+    expect((await listUnrestricted()).some((x) => x.id === r.id)).toBe(false);
+    setSessionOverride(s(b));
+    expect(await listRestricted()).toEqual([]);
+    expect((await restrictResidency(r.id, "x")).ok).toBe(false);
+    setSessionOverride(s(a));
+    await liftRestriction(r.id);
+    expect(await listRestricted()).toEqual([]);
   });
 });
