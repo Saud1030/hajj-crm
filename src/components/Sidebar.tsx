@@ -88,7 +88,7 @@ export const MENU: { label: string; href?: string; children?: { label: string; h
 export default function Sidebar({ isAdmin }: { isAdmin: boolean }) {
   const item = "block rounded-lg px-4 py-2.5 hover:bg-white/10";
   return (
-    <aside className="print:hidden w-64 shrink-0 bg-[#3b4a7a] text-white min-h-screen p-3 space-y-1 text-sm">
+    <aside className="print:hidden w-64 shrink-0 bg-[#3b4a7a] text-white sticky top-0 h-screen overflow-y-auto self-start p-3 space-y-1 text-sm">
       <Link href="/" className="mb-3 flex items-center gap-3 rounded-xl bg-white px-3 py-2">
         <Image src="/logo.png" alt="مايتي هاندز" width={44} height={38} className="h-auto w-11" />
       </Link>
