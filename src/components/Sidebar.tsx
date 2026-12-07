@@ -91,7 +91,6 @@ export default function Sidebar({ isAdmin }: { isAdmin: boolean }) {
     <aside className="print:hidden w-64 shrink-0 bg-[#3b4a7a] text-white min-h-screen p-3 space-y-1 text-sm">
       <Link href="/" className="mb-3 flex items-center gap-3 rounded-xl bg-white px-3 py-2">
         <Image src="/logo.png" alt="مايتي هاندز" width={44} height={38} className="h-auto w-11" />
-        <span className="text-sm font-semibold text-[#260b14]">موسم الحج</span>
       </Link>
       {MENU.map((m) =>
         m.children ? (
