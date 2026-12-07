@@ -1,4 +1,4 @@
-import { pgTable, uuid, text, date, timestamp, numeric, uniqueIndex, boolean } from "drizzle-orm/pg-core";
+import { pgTable, uuid, text, date, timestamp, numeric, uniqueIndex, boolean, jsonb } from "drizzle-orm/pg-core";
 
 const id = () => uuid("id").primaryKey().defaultRandom();
 const companyId = () => uuid("company_id").notNull();
@@ -168,4 +168,36 @@ export const locations = pgTable("locations", {
   accuracy: numeric("accuracy", { precision: 9, scale: 1 }),
   source: text("source").$type<"checkin" | "checkout" | "live">().notNull(),
   recordedAt: timestamp("recorded_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const messages = pgTable("messages", {
+  id: id(), companyId: companyId(),
+  audience: text("audience").$type<"all" | "employee" | "guide" | "person">().notNull(),
+  body: text("body").notNull(),
+  recipientIds: jsonb("recipient_ids").$type<string[]>().notNull(),
+  createdBy: uuid("created_by").notNull(),
+  createdAt: createdAt(),
+});
+
+export const vehicles = pgTable("vehicles", {
+  id: id(), companyId: companyId(),
+  plate: text("plate").notNull(),
+  kind: text("kind").notNull(),
+  model: text("model"),
+  year: text("year"),
+  status: text("status").$type<"available" | "assigned" | "maintenance">().notNull().default("available"),
+  currentPersonId: uuid("current_person_id"),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("vehicles_company_plate").on(t.companyId, t.plate)]);
+
+export const handovers = pgTable("handovers", {
+  id: id(), companyId: companyId(),
+  kind: text("kind").$type<"delivery" | "receipt">().notNull(),
+  vehicleId: uuid("vehicle_id"),
+  itemName: text("item_name"),
+  personId: uuid("person_id").notNull(),
+  date: date("date").notNull(),
+  notes: text("notes"),
+  createdBy: uuid("created_by").notNull(),
+  createdAt: createdAt(),
 });

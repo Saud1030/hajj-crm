@@ -33,7 +33,12 @@ export const MENU: { label: string; href?: string; children?: { label: string; h
     { label: "الإقامات", href: "/residencies" },
     { label: "إقامة مقيدة من قبل الحكومة", href: "/residencies/restricted" },
   ] },
-  { label: "المهام والتواصل", href: "/tasks" },
+  { label: "المهام والتواصل", children: [
+    { label: "إدارة المهام", href: "/tasks" },
+    { label: "إرسال رسائل", href: "/messages" },
+    { label: "إضافة مركبة", href: "/vehicles" },
+    { label: "التسليم والاستلام", href: "/handovers" },
+  ] },
   { label: "المشاريع والعمليات", href: "/projects" },
   { label: "البيانات الأساسية / الإعدادات", href: "/settings" },
   { label: "الحساب", href: "/account" },
