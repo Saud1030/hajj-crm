@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { Field, SelectField } from "@/components/ui";
 import ActionForm from "@/components/ActionForm";
+import IdScanner from "@/components/IdScanner";
 import { linkByToken, linkClosedReason, joinLookups } from "@/lib/join";
 import { joinAction } from "./actions";
 
@@ -20,6 +21,7 @@ export default async function JoinPage({ params }: { params: Promise<{ token: st
         <h1 className="mb-4 text-lg font-semibold">تسجيل بيانات المرشح</h1>
         {closed || !lk ? <p className="text-red-700">{closed}</p> : (
           <ActionForm action={joinAction.bind(null, token)} submitLabel="إرسال" className="grid gap-3">
+            <IdScanner />
             <Field label="الاسم الكامل" name="fullName" required />
             <Field label="رقم الجوال" name="phone" required />
             <Field label="رقم الهوية" name="nationalId" required />

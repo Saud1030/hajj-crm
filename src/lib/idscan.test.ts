@@ -1,0 +1,37 @@
+import { describe, it, expect } from "vitest";
+import { saudiIdValid, extractId, parseMrz, pickArabicName, mergeIdText } from "./idscan";
+
+const withCheck = (first9: string) => { for (let c = 0; c < 10; c++) if (saudiIdValid(first9 + c)) return first9 + c; throw new Error(); };
+const ID = withCheck("108765432");
+
+describe("ID card reading", () => {
+  it("validates the checksum", () => {
+    expect(saudiIdValid(ID)).toBe(true);
+    expect(saudiIdValid(ID.slice(0, 9) + ((Number(ID[9]) + 1) % 10))).toBe(false);
+    expect(saudiIdValid("3087654321")).toBe(false);
+    expect(saudiIdValid("12345")).toBe(false);
+  });
+  it("finds the ID among noise, Arabic digits and spaces, ignoring bad reads", () => {
+    expect(extractId(`رقم الهوية\n${ID}\n1442/05/03`)).toBe(ID);
+    expect(extractId(ID.replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]))).toBe(ID);
+    expect(extractId(`${ID.slice(0, 5)} ${ID.slice(5)}`)).toBe(ID);
+    expect(extractId("1087654320 99999")).toBe(extractId("1087654320 99999")); // no throw
+    expect(extractId("abc 12 xyz")).toBeNull();
+  });
+  it("reads the MRZ name and nationality", () => {
+    const mrz = `IDSAU1234567890<<<<<<<<<<<<<<<\n9001019M2501015SAU<<<<<<<<<<<6\nALQAHTANI<<MOHAMMED<ABDULLAH<<<<`;
+    expect(parseMrz(mrz)).toEqual({ nameLatin: "MOHAMMED ABDULLAH ALQAHTANI", nationality: "سعودي" });
+  });
+  it("picks the Arabic name from the front of the card", () => {
+    expect(pickArabicName("المملكة العربية السعودية\nبطاقة الهوية الوطنية\nالاسم: محمد عبدالله القحطاني\nالجنسية سعودي")).toBe("محمد عبدالله القحطاني");
+    expect(pickArabicName("وزارة الداخلية\nمحمد عبدالله سعيد القحطاني\nرقم الهوية")).toBe("محمد عبدالله سعيد القحطاني");
+    expect(pickArabicName("المملكة العربية السعودية")).toBeNull();
+  });
+  it("merges front and back images, preferring Arabic names and defaulting Saudi nationality", () => {
+    const f = mergeIdText([{ eng: ID, ara: "الاسم محمد عبدالله القحطاني" }, { eng: "IDSAU<<\nALQAHTANI<<MOHAMMED<<<<<<<", ara: "" }]);
+    expect(f).toEqual({ fullName: "محمد عبدالله القحطاني", nationalId: ID, nationality: "سعودي" });
+    const g = mergeIdText([{ eng: `${ID}\nALQAHTANI<<MOHAMMED<<<<<<<<`, ara: "" }]);
+    expect(g.fullName).toBe("MOHAMMED ALQAHTANI");
+    expect(g.nameIsLatin).toBe(true);
+  });
+});
