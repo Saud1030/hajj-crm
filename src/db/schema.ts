@@ -51,6 +51,7 @@ export const applicants = pgTable("applicants", {
   nationalId: text("national_id"),
   nationality: text("nationality"),
   city: text("city"),
+  profession: text("profession"),
   notes: text("notes"),
   vacancyId: uuid("vacancy_id"),
   employmentType: text("employment_type").$type<"permanent" | "temporary" | "contract">(),

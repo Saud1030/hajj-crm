@@ -62,7 +62,17 @@ export function pickArabicName(text: string): string | null {
   return cands.sort((a, b) => b.length - a.length)[0] ?? null;
 }
 
-export type IdFields = { fullName?: string; nameIsLatin?: boolean; nationalId?: string; nationality?: string };
+/** Words written after a label (e.g. «المهنة») on the card, with other card labels removed. */
+export function pickLabelled(text: string, label: RegExp, maxWords = 3): string | null {
+  const lines = text.split(/\r?\n/).map((l) => l.replace(/[^؀-ۿ\s]/g, " ").replace(/\s+/g, " ").trim()).filter(Boolean);
+  const line = lines.find((l) => label.test(l));
+  if (!line) return null;
+  const rest = line.replace(new RegExp(label.source, "g"), " ").split(" ").filter((w) => w.length >= 2 && !AR_LABEL.test(w));
+  if (!rest.length || rest.length > maxWords) return null;
+  return rest.join(" ");
+}
+
+export type IdFields = { fullName?: string; nameIsLatin?: boolean; nationalId?: string; nationality?: string; profession?: string };
 
 /** Merges the text read from one or more card images into form fields. */
 export function mergeIdText(texts: { eng: string; ara: string }[]): IdFields {
@@ -72,10 +82,12 @@ export function mergeIdText(texts: { eng: string; ara: string }[]): IdFields {
     out.nationalId ??= extractId(t.eng) ?? extractId(t.ara) ?? undefined;
     const m = parseMrz(t.eng);
     latin ??= m.nameLatin;
-    out.nationality ??= m.nationality ?? undefined;
+    out.nationality ??= pickLabelled(t.ara, /الجنسية/, 2) ?? undefined;
+    out.profession ??= pickLabelled(t.ara, /المهنة/, 3) ?? undefined;
     const ar = pickArabicName(t.ara);
     if (ar && !out.fullName) out.fullName = ar;
   }
+  if (!out.nationality) for (const t of texts) { const n = parseMrz(t.eng).nationality; if (n) { out.nationality = n; break; } }
   if (!out.fullName && latin) { out.fullName = latin; out.nameIsLatin = true; }
   if (!out.nationality && out.nationalId?.startsWith("1")) out.nationality = "سعودي";
   return out;

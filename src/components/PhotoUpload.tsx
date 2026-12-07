@@ -2,7 +2,7 @@
 import { useState } from "react";
 
 /** Shrinks big phone photos before upload (faster, cheaper); non-images pass through untouched. */
-async function shrink(f: File): Promise<File> {
+export async function shrink(f: File): Promise<File> {
   if (!f.type.startsWith("image/") || f.size < 400 * 1024) return f;
   try {
     const bmp = await createImageBitmap(f);

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { saudiIdValid, extractId, parseMrz, pickArabicName, mergeIdText } from "./idscan";
+import { saudiIdValid, extractId, parseMrz, pickArabicName, pickLabelled, mergeIdText } from "./idscan";
 
 const withCheck = (first9: string) => { for (let c = 0; c < 10; c++) if (saudiIdValid(first9 + c)) return first9 + c; throw new Error(); };
 const ID = withCheck("108765432");
@@ -33,5 +33,14 @@ describe("ID card reading", () => {
     const g = mergeIdText([{ eng: `${ID}\nALQAHTANI<<MOHAMMED<<<<<<<<`, ara: "" }]);
     expect(g.fullName).toBe("MOHAMMED ALQAHTANI");
     expect(g.nameIsLatin).toBe(true);
+  });
+  it("reads nationality and profession as written on the iqama, falling back to the MRZ", () => {
+    expect(pickLabelled("الجنسية باكستان", /الجنسية/, 2)).toBe("باكستان");
+    expect(pickLabelled("المهنة: سائق خاص", /المهنة/, 3)).toBe("سائق خاص");
+    expect(pickLabelled("المهنة", /المهنة/, 3)).toBeNull();
+    const f = mergeIdText([{ eng: "2087654320", ara: "الاسم أحمد خان علي\nالجنسية باكستان\nالمهنة سائق" }]);
+    expect(f).toMatchObject({ nationality: "باكستان", profession: "سائق" });
+    const g = mergeIdText([{ eng: `IDSAU<<\n9001019M2501015PAK<<<<<<<<<<<6`, ara: "" }, { eng: "2087654320", ara: "" }]);
+    expect(g.nationality).toBe("باكستاني");
   });
 });

@@ -7,7 +7,7 @@ import { ownFileUrl } from "./files";
 const err = (error: string) => ({ ok: false as const, error });
 const blank = (v?: string) => (v && v.trim() ? v.trim() : null);
 
-export type JoinInput = { fullName: string; phone: string; kind: "employee" | "guide"; nationalId: string; nationality?: string; city?: string; photoUrl?: string; idPhotoUrl?: string };
+export type JoinInput = { fullName: string; phone: string; kind: "employee" | "guide"; nationalId: string; nationality?: string; profession?: string; photoUrl?: string; idPhotoUrl?: string };
 
 export async function linkByToken(token: string) {
   if (!/^[\w-]{8,64}$/.test(token)) return null;
@@ -54,7 +54,7 @@ export async function registerViaLink(token: string, i: JoinInput) {
   try {
     await db.insert(applicants).values({
       companyId: link.companyId, fullName, kind: i.kind === "guide" ? "guide" : "employee",
-      phone, nationalId, nationality: blank(i.nationality), city: blank(i.city), notes: "سجّل عبر رابط التسجيل", photoUrl, idPhotoUrl,
+      phone, nationalId, nationality: blank(i.nationality), profession: blank(i.profession), notes: "سجّل عبر رابط التسجيل", photoUrl, idPhotoUrl,
     });
   } catch {
     await db.update(registrationLinks).set({ used: sql`${registrationLinks.used} - 1` }).where(eq(registrationLinks.id, link.id));

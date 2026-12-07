@@ -5,7 +5,7 @@ import { getLang } from "@/lib/i18n/lang";
 import JoinForm from "@/components/JoinForm";
 import IdScanner from "@/components/IdScanner";
 import PhotoUpload from "@/components/PhotoUpload";
-import { linkByToken, linkClosedReason, joinLookups } from "@/lib/join";
+import { linkByToken, linkClosedReason } from "@/lib/join";
 import { joinAction } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -20,7 +20,6 @@ export default async function JoinPage({ params }: { params: Promise<{ token: st
   const lang = await getLang();
   const link = await linkByToken(token);
   const closed = linkClosedReason(link);
-  const lk = !closed && link ? await joinLookups(link.companyId) : null;
   const endpoint = `/api/join-upload?token=${token}`;
   return (
     <div className="min-h-screen bg-[#f6f1ea] pb-10">
@@ -36,27 +35,28 @@ export default async function JoinPage({ params }: { params: Promise<{ token: st
 
       <main className="mx-auto -mt-10 max-w-lg px-4">
         <div className="rounded-3xl bg-white p-5 shadow-xl shadow-[#260b14]/10">
-          {closed || !lk ? (
+          {closed || !link ? (
             <div className="grid place-items-center gap-3 py-8 text-center">
               <span className="grid h-16 w-16 place-items-center rounded-full bg-red-50 text-3xl" aria-hidden>🔒</span>
               <p className="font-medium text-red-700">{closed}</p>
             </div>
           ) : (
             <JoinForm action={joinAction.bind(null, token)} submitLabel="إرسال">
-              <Step n={1} title="صوّر هويتك"><IdScanner card /></Step>
-              <Step n={2} title="بياناتك">
+              <Step n={1} title="صوّر هويتك"><IdScanner card uploadEndpoint={endpoint} /></Step>
+              <Step n={2} title="بيانات الهوية (تتعبّى تلقائياً)">
                 <JField label="الاسم الكامل" name="fullName" required />
-                <JField label="رقم الجوال" name="phone" required type="tel" inputMode="tel" />
                 <JField label="رقم الهوية" name="nationalId" required inputMode="numeric" />
                 <div className="grid grid-cols-2 gap-3">
-                  <JSelect label="النوع" name="kind" required options={[{ value: "employee", label: "موظف" }, { value: "guide", label: "مرشد" }]} />
-                  <JSelect label="المدينة" name="city" options={lk.cities.map((n) => ({ value: n, label: n }))} />
+                  <JField label="الجنسية" name="nationality" />
+                  <JField label="المهنة" name="profession" />
                 </div>
-                <JSelect label="الجنسية" name="nationality" options={lk.nationalities.map((n) => ({ value: n, label: n }))} />
               </Step>
-              <Step n={3} title="الصور">
+              <Step n={3} title="بياناتك">
+                <JField label="رقم الجوال" name="phone" required type="tel" inputMode="tel" />
+                <JSelect label="النوع" name="kind" required options={[{ value: "employee", label: "موظف" }, { value: "guide", label: "مرشد" }]} />
+              </Step>
+              <Step n={4} title="صورتك الشخصية">
                 <PhotoUpload card name="photoUrl" label="الصورة الشخصية" endpoint={endpoint} imageOnly capture="user" required preview={false} hint="صورة واضحة للوجه" />
-                <PhotoUpload card name="idPhotoUrl" label="صورة الهوية أو الإقامة" endpoint={endpoint} imageOnly capture="environment" required preview={false} hint="بدون انعكاس وبإضاءة واضحة" />
               </Step>
               <input name="website" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
             </JoinForm>

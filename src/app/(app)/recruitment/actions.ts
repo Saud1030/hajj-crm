@@ -106,7 +106,7 @@ export async function convertApplicant(id: string, nationalId?: string, employme
   if (a.personId) return err("تم تحويله مسبقاً");
   if (!["permanent", "temporary", "contract"].includes(employmentType)) return err("نوع التوظيف غير صحيح");
   const nid = normalizeDigits(nationalId ?? "") || a.nationalId || "";
-  const r = await createPerson({ kind: a.kind, fullName: a.fullName, nationalId: nid, phone: a.phone ?? undefined, nationality: a.nationality ?? undefined, city: a.city ?? undefined, notes: a.notes ?? undefined, photoUrl: a.photoUrl ?? undefined, idPhotoUrl: a.idPhotoUrl ?? undefined });
+  const r = await createPerson({ kind: a.kind, fullName: a.fullName, nationalId: nid, phone: a.phone ?? undefined, nationality: a.nationality ?? undefined, city: a.city ?? undefined, title: a.profession ?? undefined, notes: a.notes ?? undefined, photoUrl: a.photoUrl ?? undefined, idPhotoUrl: a.idPhotoUrl ?? undefined });
   if (!r.ok) return r;
   await db.update(applicants).set({ personId: r.id, status: "hired", employmentType, nationalId: nid }).where(eq(applicants.id, id));
   return { ok: true as const, personId: r.id };

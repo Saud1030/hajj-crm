@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { mergeIdText, type IdFields } from "@/lib/idscan";
+import { shrink } from "./PhotoUpload";
 
 /** Downscales and boosts contrast so OCR is fast and the digits stay crisp. */
 async function prepare(file: File): Promise<HTMLCanvasElement> {
@@ -29,13 +30,26 @@ function setField(name: string, value: string) {
   return true;
 }
 
-export default function IdScanner({ card }: { card?: boolean } = {}) {
+export default function IdScanner({ card, uploadEndpoint, photoName = "idPhotoUrl" }: { card?: boolean; uploadEndpoint?: string; photoName?: string } = {}) {
+  const [photo, setPhoto] = useState("");
+  const [thumb, setThumb] = useState("");
+  const [upErr, setUpErr] = useState("");
   const [state, setState] = useState<"idle" | "busy" | "done" | "fail">("idle");
   const [msg, setMsg] = useState("");
 
   async function onFiles(files: FileList | null) {
     if (!files?.length) return;
-    setState("busy"); setMsg("جارٍ قراءة الهوية...");
+    setState("busy"); setMsg("جارٍ قراءة الهوية..."); setUpErr(""); setPhoto("");
+    if (uploadEndpoint) {
+      const first = files[0];
+      setThumb((old) => { if (old) URL.revokeObjectURL(old); return URL.createObjectURL(first); });
+      shrink(first).then(async (f) => {
+        const fd = new FormData(); fd.append("file", f);
+        const r = await fetch(uploadEndpoint, { method: "POST", body: fd });
+        const j = await r.json().catch(() => ({}));
+        if (r.ok) setPhoto(j.url); else setUpErr(j.error ?? "فشل الرفع");
+      }).catch(() => setUpErr("فشل الرفع، تأكد من الاتصال وحاول مرة أخرى"));
+    }
     try {
       const { createWorker } = await import("tesseract.js");
       const canvases = await Promise.all([...files].slice(0, 2).map(prepare));
@@ -51,6 +65,7 @@ export default function IdScanner({ card }: { card?: boolean } = {}) {
       if (f.nationalId && setField("nationalId", f.nationalId)) filled.push("رقم الهوية");
       if (f.fullName && setField("fullName", f.fullName)) filled.push("الاسم");
       if (f.nationality && setField("nationality", f.nationality)) filled.push("الجنسية");
+      if (f.profession && setField("profession", f.profession)) filled.push("المهنة");
       if (!filled.length) { setState("fail"); setMsg("ما قدرت أقرأ الهوية. صوّرها بإضاءة واضحة وبدون انعكاس، أو عبّي البيانات يدوياً."); return; }
       setState("done");
       setMsg(`تم تعبئة: ${filled.join("، ")}. راجع البيانات وصحّحها لو فيه خطأ${f.nameIsLatin ? " (الاسم انقرأ بالإنجليزي، اكتبه بالعربي)" : ""}.`);
@@ -60,16 +75,21 @@ export default function IdScanner({ card }: { card?: boolean } = {}) {
   }
 
   if (card) return (
-    <div className="min-w-0">
-      <label className={`flex cursor-pointer items-center gap-4 rounded-2xl bg-gradient-to-l from-[#260b14] to-[#3b4a7a] p-4 text-white shadow-md transition active:scale-[.99] ${state === "busy" ? "opacity-70" : ""}`}>
+    <div className="min-w-0 grid gap-2">
+      {uploadEndpoint && <input type="hidden" name={photoName} value={photo} />}
+      <label className={`flex cursor-pointer items-center gap-4 rounded-2xl border-2 border-dashed p-3 transition active:scale-[.99] ${photo ? "border-emerald-500 bg-emerald-50" : "border-[#fc950a]/60 bg-[#fff7ec] hover:bg-[#fff1dc]"} ${state === "busy" ? "opacity-70" : ""}`}>
         <input type="file" accept="image/*" multiple disabled={state === "busy"} onChange={(e) => onFiles(e.target.files)} className="sr-only" />
-        <span className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-white/15 text-3xl" aria-hidden>{state === "busy" ? "⏳" : "🪪"}</span>
+        <span className="grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-xl bg-white text-3xl shadow-inner">
+          {thumb ? <img src={thumb} alt="" className="h-full w-full object-cover" /> : <span aria-hidden>🪪</span>}
+        </span>
         <span className="min-w-0 grid gap-0.5">
-          <span className="text-base font-semibold">صوّر الهوية أو الإقامة وتتعبّى البيانات تلقائياً (الوجه والخلف أفضل)</span>
-          <span className="text-xs text-white/70">القراءة تتم داخل جوالك، والصورة ما ترفع لأي جهة.</span>
+          <span className="font-semibold text-[#260b14]">{state === "busy" ? "جارٍ قراءة الهوية..." : photo ? "تم رفع الصورة ✓" : "صوّر الهوية أو الإقامة"}</span>
+          <span className="text-xs text-gray-500">{photo ? "اضغط لتغيير الصورة" : "تتعبّى البيانات تلقائياً (الوجه والخلف أفضل)"}</span>
         </span>
       </label>
-      {msg && <p className={`mt-2 rounded-xl px-3 py-2 text-sm ${state === "fail" ? "bg-red-50 text-red-700" : state === "done" ? "bg-emerald-50 text-emerald-800" : "bg-gray-100 text-gray-600"}`}>{msg}</p>}
+      <p className="text-xs text-gray-500">القراءة تتم داخل جوالك، والصورة ما ترفع لأي جهة.</p>
+      {upErr && <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{upErr}</p>}
+      {msg && <p className={`rounded-xl px-3 py-2 text-sm ${state === "fail" ? "bg-red-50 text-red-700" : state === "done" ? "bg-emerald-50 text-emerald-800" : "bg-gray-100 text-gray-600"}`}>{msg}</p>}
     </div>
   );
   return (
