@@ -2,6 +2,12 @@
 
 Next.js + Drizzle + Neon Postgres. عربي RTL.
 
+## التشغيل على جهازك
+1. ثبّت Node.js 20 أو أحدث.
+2. انسخ `.env.example` إلى `.env.local` واملأه (DATABASE_URL من Neon، وSESSION_SECRET نص عشوائي).
+3. `npm install --legacy-peer-deps` ثم `npm run db:push` ثم `npm run db:seed` ثم `npm run dev`.
+4. افتح http://localhost:3000 وادخل ببريد وكلمة مرور المدير من SEED_*.
+
 ## التشغيل والنشر
 1. أنشئ قاعدة Neon وانسخ `DATABASE_URL`.
 2. متغيرات البيئة: `DATABASE_URL`, `SESSION_SECRET` (نص عشوائي 32+ حرف), `BLOB_READ_WRITE_TOKEN` (Vercel Blob لرفع الصور).
