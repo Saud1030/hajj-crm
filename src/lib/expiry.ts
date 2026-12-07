@@ -12,3 +12,15 @@ export function expiryStatus(expiry: string, today: string): ExpiryStatus {
   if (left < 0) return "expired";
   return left <= EXPIRY_WARN_DAYS ? "expiring" : "valid";
 }
+
+export type TaskPhase = "done" | "overdue" | "upcoming" | "active";
+/** Where a task stands against its time window (all dates YYYY-MM-DD, Riyadh). */
+export function taskPhase(t: { status: string; startDate: string | null; dueDate: string | null }, today: string): { phase: TaskPhase; daysLeft: number | null } {
+  if (t.status === "done") return { phase: "done", daysLeft: null };
+  const left = t.dueDate ? dayNum(t.dueDate) - dayNum(today) : null;
+  if (t.dueDate && left! < 0) return { phase: "overdue", daysLeft: left };
+  if (t.startDate && t.startDate > today) return { phase: "upcoming", daysLeft: left };
+  return { phase: "active", daysLeft: left };
+}
+/** Inclusive length of the window in days, or null when either end is missing. */
+export const taskSpanDays = (start: string | null, end: string | null) => (start && end ? dayNum(end) - dayNum(start) + 1 : null);

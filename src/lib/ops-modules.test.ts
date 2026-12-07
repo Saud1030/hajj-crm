@@ -7,7 +7,8 @@ import { recordAttendance, listAttendance } from "@/app/(app)/attendance/actions
 import { addViolation, deleteViolation, listViolations } from "@/app/(app)/violations/actions";
 import { addExpense, totalsByProject } from "@/app/(app)/expenses/actions";
 import { issueUniform, returnUniform, listUniforms } from "@/app/(app)/uniforms/actions";
-import { createTask, dueTasks, logCommunication, listCommunications } from "@/app/(app)/tasks/actions";
+import { taskPhase, taskSpanDays } from "@/lib/expiry";
+import { createTask, completeTask, listTasks, dueTasks, logCommunication, listCommunications } from "@/app/(app)/tasks/actions";
 import { addResidency } from "@/app/(app)/residencies/actions";
 import { dashboardStats } from "@/app/(app)/dashboard-stats";
 
@@ -61,6 +62,21 @@ describe("uniforms", () => {
   });
 });
 describe("tasks and communications", () => {
+  it("validates the time window, assignee and shows phase", async () => {
+    setSessionOverride(s(a));
+    expect((await createTask({ title: "عكس", startDate: "2026-12-10", dueDate: "2026-12-05" })).ok).toBe(false);
+    expect((await createTask({ title: "تاريخ", startDate: "10/12", dueDate: "2026-12-05" })).ok).toBe(false);
+    expect((await createTask({ title: "مسؤول", assigneeUserId: "00000000-0000-0000-0000-0000000000ff" })).ok).toBe(false);
+    expect((await createTask({ title: "فترة", description: "وصف", startDate: "2026-12-01", dueDate: "2026-12-10" })).ok).toBe(true);
+    const t = (await listTasks()).find((x) => x.title === "فترة")!;
+    expect(t).toMatchObject({ description: "وصف", startDate: "2026-12-01", dueDate: "2026-12-10" });
+    expect(taskSpanDays("2026-12-01", "2026-12-10")).toBe(10);
+    expect(taskPhase(t, "2026-12-07")).toEqual({ phase: "active", daysLeft: 3 });
+    expect(taskPhase(t, "2026-12-11")).toEqual({ phase: "overdue", daysLeft: -1 });
+    expect(taskPhase(t, "2026-11-30").phase).toBe("upcoming");
+    expect(taskPhase({ ...t, status: "done" }, "2026-12-30").phase).toBe("done");
+    await completeTask(t.id);
+  });
   it("dueTasks respects reminder date and status", async () => {
     setSessionOverride(s(a));
     await createTask({ title: "اليوم", reminderAt: "2026-12-07" });

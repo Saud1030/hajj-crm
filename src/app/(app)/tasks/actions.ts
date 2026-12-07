@@ -2,16 +2,28 @@
 import { and, eq, lte, desc, isNotNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
-import { tasks, communications, people } from "@/db/schema";
+import { tasks, communications, people, users } from "@/db/schema";
 import { requireRole } from "@/lib/guard";
 import { personInCompany, NO_PERSON } from "@/lib/ownership";
 import { todayInRiyadh } from "@/lib/expiry";
 import type { FormState } from "@/components/ActionForm";
 
-export async function createTask(i: { title: string; dueDate?: string; reminderAt?: string }) {
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+export type TaskInput = { title: string; description?: string; startDate?: string; dueDate?: string; reminderAt?: string; assigneeUserId?: string };
+export async function createTask(i: TaskInput) {
   const s = await requireRole("admin", "data_entry");
   if (!i.title?.trim()) return { ok: false as const, error: "العنوان مطلوب" };
-  await db.insert(tasks).values({ companyId: s.companyId, title: i.title.trim(), dueDate: i.dueDate || null, reminderAt: i.reminderAt || null, assigneeUserId: s.userId });
+  const d = (v?: string) => (v && v.trim() ? v.trim() : null);
+  const [start, due, rem] = [d(i.startDate), d(i.dueDate), d(i.reminderAt)];
+  if ([start, due, rem].some((v) => v && !DATE.test(v))) return { ok: false as const, error: "التاريخ غير صحيح" };
+  if (start && due && due < start) return { ok: false as const, error: "تاريخ النهاية يجب أن يكون بعد تاريخ البداية" };
+  let assignee = s.userId;
+  if (d(i.assigneeUserId)) {
+    const [u] = await db.select({ id: users.id }).from(users).where(and(eq(users.id, i.assigneeUserId!), eq(users.companyId, s.companyId)));
+    if (!u) return { ok: false as const, error: "المسؤول غير موجود" };
+    assignee = u.id;
+  }
+  await db.insert(tasks).values({ companyId: s.companyId, title: i.title.trim(), description: d(i.description), startDate: start, dueDate: due, reminderAt: rem, assigneeUserId: assignee });
   return { ok: true as const };
 }
 export async function completeTask(id: string) {
@@ -21,7 +33,12 @@ export async function completeTask(id: string) {
 }
 export async function listTasks() {
   const s = await requireRole("admin", "data_entry");
-  return db.select().from(tasks).where(eq(tasks.companyId, s.companyId)).orderBy(desc(tasks.dueDate));
+  return db.select({ id: tasks.id, title: tasks.title, description: tasks.description, startDate: tasks.startDate, dueDate: tasks.dueDate, reminderAt: tasks.reminderAt, status: tasks.status, assigneeName: users.name })
+    .from(tasks).leftJoin(users, eq(users.id, tasks.assigneeUserId)).where(eq(tasks.companyId, s.companyId)).orderBy(desc(tasks.dueDate));
+}
+export async function listAssignees() {
+  const s = await requireRole("admin", "data_entry");
+  return db.select({ id: users.id, name: users.name }).from(users).where(and(eq(users.companyId, s.companyId), eq(users.active, true)));
 }
 /** Open tasks whose reminder date has arrived (Riyadh time). */
 export async function dueTasks(today = todayInRiyadh()) {
@@ -41,7 +58,8 @@ export async function listCommunications() {
     .from(communications).innerJoin(people, eq(people.id, communications.personId)).where(eq(communications.companyId, s.companyId)).orderBy(desc(communications.createdAt));
 }
 export async function createTaskAction(_p: FormState, fd: FormData): Promise<FormState> {
-  const r = await createTask({ title: String(fd.get("title")), dueDate: String(fd.get("dueDate") ?? ""), reminderAt: String(fd.get("reminderAt") ?? "") });
+  const g = (k: string) => String(fd.get(k) ?? "");
+  const r = await createTask({ title: g("title"), description: g("description"), startDate: g("startDate"), dueDate: g("dueDate"), reminderAt: g("reminderAt"), assigneeUserId: g("assigneeUserId") });
   if (r.ok) revalidatePath("/tasks");
   return r;
 }

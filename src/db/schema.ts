@@ -204,6 +204,8 @@ export const uniforms = pgTable("uniforms", {
 export const tasks = pgTable("tasks", {
   id: id(), companyId: companyId(),
   title: text("title").notNull(),
+  description: text("description"),
+  startDate: date("start_date"),
   dueDate: date("due_date"),
   assigneeUserId: uuid("assignee_user_id"),
   status: text("status").$type<"open" | "done">().notNull().default("open"),
