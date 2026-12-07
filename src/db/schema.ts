@@ -45,8 +45,60 @@ export const applicants = pgTable("applicants", {
   fullName: text("full_name").notNull(),
   phone: text("phone"),
   kind: text("kind").$type<"employee" | "guide">().notNull(),
-  status: text("status").$type<"new" | "accepted" | "rejected">().notNull().default("new"),
+  status: text("status").$type<"new" | "selected" | "interviewed" | "accepted" | "rejected" | "hired" | "terminated" | "resigned" | "ended">().notNull().default("new"),
   personId: uuid("person_id"),
+  nationalId: text("national_id"),
+  nationality: text("nationality"),
+  city: text("city"),
+  notes: text("notes"),
+  vacancyId: uuid("vacancy_id"),
+  employmentType: text("employment_type").$type<"permanent" | "temporary" | "contract">(),
+  partnerCompanyId: uuid("partner_company_id"),
+  endDate: date("end_date"),
+  createdAt: createdAt(),
+});
+
+export const vacancies = pgTable("vacancies", {
+  id: id(), companyId: companyId(),
+  title: text("title").notNull(),
+  kind: text("kind").$type<"employee" | "guide">().notNull(),
+  city: text("city"),
+  positions: numeric("positions", { precision: 6, scale: 0 }).notNull().default("1"),
+  status: text("status").$type<"open" | "closed">().notNull().default("open"),
+  createdAt: createdAt(),
+});
+
+export const interviewQuestions = pgTable("interview_questions", {
+  id: id(), companyId: companyId(),
+  question: text("question").notNull(),
+  active: boolean("active").notNull().default(true),
+});
+
+export const interviewSlots = pgTable("interview_slots", {
+  id: id(), companyId: companyId(),
+  date: date("date").notNull(),
+  startTime: text("start_time").notNull(),
+  endTime: text("end_time").notNull(),
+  capacity: numeric("capacity", { precision: 4, scale: 0 }).notNull().default("1"),
+  location: text("location"),
+});
+
+export const interviewAppointments = pgTable("interview_appointments", {
+  id: id(), companyId: companyId(),
+  applicantId: uuid("applicant_id").notNull(),
+  slotId: uuid("slot_id").notNull(),
+  status: text("status").$type<"scheduled" | "done" | "cancelled">().notNull().default("scheduled"),
+  createdAt: createdAt(),
+});
+
+export const interviews = pgTable("interviews", {
+  id: id(), companyId: companyId(),
+  applicantId: uuid("applicant_id").notNull(),
+  result: text("result").$type<"pass" | "fail" | "hold">().notNull(),
+  score: numeric("score", { precision: 5, scale: 0 }),
+  answers: jsonb("answers").$type<{ question: string; rating: number; note: string }[]>().notNull(),
+  notes: text("notes"),
+  createdBy: uuid("created_by").notNull(),
   createdAt: createdAt(),
 });
 

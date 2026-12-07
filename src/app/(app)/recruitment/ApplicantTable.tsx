@@ -1,0 +1,49 @@
+import Link from "next/link";
+import { Table, Badge, Field, SelectField } from "@/components/ui";
+import ActionForm from "@/components/ActionForm";
+import { STATUS_LABEL, EMPLOYMENT_LABEL, profileComplete } from "@/lib/recruitment";
+import { selectForm, decideForm, separateForm, convertApplicantAction } from "./actions";
+
+type Row = {
+  id: string; fullName: string; phone: string | null; kind: "employee" | "guide"; status: string; personId: string | null;
+  nationalId: string | null; nationality: string | null; city: string | null; vacancyId: string | null;
+  employmentType: string | null; vacancyTitle: string | null; partnerName: string | null; endDate: string | null;
+};
+const tone = (s: string) => (["accepted", "hired"].includes(s) ? "green" : s === "rejected" || s === "terminated" ? "red" : ["resigned", "ended"].includes(s) ? "gray" : "amber") as "green" | "red" | "gray" | "amber";
+const link = "text-[#3b4a7a] underline";
+
+function Actions({ a }: { a: Row }) {
+  if (["new", "selected", "interviewed"].includes(a.status)) return (
+    <div className="flex flex-wrap gap-3">
+      {a.status === "new" && <form action={selectForm.bind(null, a.id)}><button className={link}>اختيار للمقابلة</button></form>}
+      <form action={decideForm.bind(null, a.id, "accepted")}><button className="text-green-700 underline">قبول</button></form>
+      <form action={decideForm.bind(null, a.id, "rejected")}><button className="text-red-700 underline">رفض</button></form>
+    </div>
+  );
+  if (a.status === "accepted" && !a.personId) return (
+    <ActionForm action={convertApplicantAction.bind(null, a.id)} submitLabel="توظيف" className="flex flex-wrap items-end gap-2">
+      {!a.nationalId && <Field label="رقم الهوية" name="nationalId" required />}
+      <SelectField label="نوع التوظيف" name="employmentType" required options={Object.entries(EMPLOYMENT_LABEL).map(([value, label]) => ({ value, label }))} />
+    </ActionForm>
+  );
+  if (a.status === "hired") return (
+    <div className="flex flex-wrap gap-3">
+      <form action={separateForm.bind(null, a.id, "terminated")}><button className="text-red-700 underline">إنهاء الخدمة</button></form>
+      <form action={separateForm.bind(null, a.id, "resigned")}><button className="text-red-700 underline">استقالة</button></form>
+      <form action={separateForm.bind(null, a.id, "ended")}><button className="text-red-700 underline">انتهى العمل</button></form>
+    </div>
+  );
+  return <span className="text-gray-400">—</span>;
+}
+
+export default function ApplicantTable({ rows }: { rows: Row[] }) {
+  return (
+    <Table head={["الاسم", "الجوال", "النوع", "الوظيفة", "الملف", "الحالة", "إجراء"]} rows={rows.map((a) => [
+      <Link key="n" href={`/recruitment/applicant/${a.id}`} className={link}>{a.fullName}</Link>,
+      a.phone ?? "—", a.kind === "guide" ? "مرشد" : "موظف", a.vacancyTitle ?? "—",
+      a.personId ? <Badge key="p" tone="green">تم إنشاؤه</Badge> : profileComplete(a) ? <Badge key="p" tone="green">مكتمل</Badge> : <Badge key="p" tone="amber">غير مكتمل</Badge>,
+      <Badge key="s" tone={tone(a.status)}>{STATUS_LABEL[a.status]}{a.status === "hired" && a.employmentType ? ` - ${EMPLOYMENT_LABEL[a.employmentType]}` : ""}</Badge>,
+      <Actions key="x" a={a} />,
+    ])} />
+  );
+}
