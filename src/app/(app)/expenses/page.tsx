@@ -8,7 +8,7 @@ import { listExpenses, addExpenseAction } from "./actions";
 export default async function Expenses() {
   const [rows, projs, cats] = await Promise.all([listExpenses(), listProjects(), listLookups("expense_category")]);
   return (
-    <Page title="المصروفات">
+    <Page title="إدارة النفقات">
       <Card title="تسجيل مصروف">
         <ActionForm action={addExpenseAction}>
           <PersonSelect required={false} label="الشخص (اختياري)" />

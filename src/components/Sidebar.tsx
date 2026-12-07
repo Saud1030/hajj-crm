@@ -21,7 +21,10 @@ export const MENU: { label: string; href?: string; children?: { label: string; h
     { label: "أنواع الغرامات", href: "/violations/types" },
     { label: "إدارة الغرامات", href: "/violations" },
   ] },
-  { label: "المصروفات", href: "/expenses" },
+  { label: "المصروفات", children: [
+    { label: "أنواع النفقات", href: "/expenses/types" },
+    { label: "إدارة النفقات", href: "/expenses" },
+  ] },
   { label: "الزي الرسمي", href: "/uniforms" },
   { label: "الإقامات والجهات الحكومية", href: "/residencies" },
   { label: "المهام والتواصل", href: "/tasks" },

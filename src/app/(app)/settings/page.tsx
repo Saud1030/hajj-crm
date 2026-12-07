@@ -8,7 +8,6 @@ export default async function Settings() {
     <Page title="البيانات الأساسية / الإعدادات">
       <LookupManager kind="city" title="المدن" path="/settings" />
       <LookupManager kind="nationality" title="الجنسيات" path="/settings" />
-      <LookupManager kind="expense_category" title="تصنيفات المصروفات" path="/settings" />
     </Page>
   );
 }
