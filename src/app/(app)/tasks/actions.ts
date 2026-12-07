@@ -68,4 +68,20 @@ export async function logCommunicationAction(_p: FormState, fd: FormData): Promi
   if (r.ok) revalidatePath("/tasks");
   return r;
 }
+/** Deletes one completed task (open tasks are never deleted this way). */
+export async function deleteTask(id: string) {
+  const s = await requireRole("admin", "data_entry");
+  const r = await db.delete(tasks).where(and(eq(tasks.id, id), eq(tasks.companyId, s.companyId), eq(tasks.status, "done"))).returning({ id: tasks.id });
+  revalidatePath("/tasks");
+  return { deleted: r.length };
+}
+/** Deletes every completed task of the company. */
+export async function deleteDoneTasks() {
+  const s = await requireRole("admin", "data_entry");
+  const r = await db.delete(tasks).where(and(eq(tasks.companyId, s.companyId), eq(tasks.status, "done"))).returning({ id: tasks.id });
+  revalidatePath("/tasks");
+  return { deleted: r.length };
+}
 export async function completeTaskForm(id: string) { await completeTask(id); }
+export async function deleteTaskForm(id: string) { await deleteTask(id); }
+export async function deleteDoneTasksForm() { await deleteDoneTasks(); }

@@ -1,7 +1,7 @@
 import { Page, Card, Field, SelectField, Table, Badge } from "@/components/ui";
 import ActionForm from "@/components/ActionForm";
 import { todayInRiyadh, taskPhase, taskSpanDays } from "@/lib/expiry";
-import { listTasks, dueTasks, listAssignees, createTaskAction, completeTaskForm } from "./actions";
+import { listTasks, dueTasks, listAssignees, createTaskAction, completeTaskForm, deleteTaskForm, deleteDoneTasksForm } from "./actions";
 
 export default async function Tasks() {
   const [rows, due, assignees] = await Promise.all([listTasks(), dueTasks(), listAssignees()]);
@@ -19,13 +19,16 @@ export default async function Tasks() {
           <Field label="الوصف" name="description" />
         </ActionForm>
       </Card>
+      {rows.some((t) => t.status === "done") && (
+        <form action={deleteDoneTasksForm}><button className="rounded-lg border border-red-300 px-3 py-1.5 text-sm text-red-700">حذف كل المهام المنجزة</button></form>
+      )}
       <Table head={["المهمة", "الوصف", "المسؤول", "من", "إلى", "المدة (أيام)", "المتبقي", "التذكير", "الحالة"]} rows={rows.map((t) => {
         const { phase, daysLeft } = taskPhase(t, today);
         return [
           t.title, t.description ?? "—", t.assigneeName ?? "—", t.startDate ?? "—", t.dueDate ?? "—", taskSpanDays(t.startDate, t.dueDate) ?? "—",
           phase === "done" || daysLeft === null ? "—" : daysLeft < 0 ? `متأخرة ${-daysLeft}` : String(daysLeft),
           t.reminderAt ?? "—",
-          phase === "done" ? <Badge key="s" tone="green">منجزة</Badge>
+          phase === "done" ? <div key="s" className="flex items-center gap-2"><Badge tone="green">منجزة</Badge><form action={deleteTaskForm.bind(null, t.id)}><button className="text-red-600 underline">حذف</button></form></div>
             : <div key="s" className="flex items-center gap-2">
                 {phase === "overdue" ? <Badge tone="red">متأخرة</Badge> : phase === "upcoming" ? <Badge tone="gray">لم تبدأ</Badge> : <Badge tone="amber">جارية</Badge>}
                 <form action={completeTaskForm.bind(null, t.id)}><button className="text-[#3b4a7a] underline">إنجاز</button></form>

@@ -8,7 +8,7 @@ import { addViolation, deleteViolation, listViolations } from "@/app/(app)/viola
 import { addExpense, totalsByProject } from "@/app/(app)/expenses/actions";
 import { issueUniform, returnUniform, listUniforms } from "@/app/(app)/uniforms/actions";
 import { taskPhase, taskSpanDays } from "@/lib/expiry";
-import { createTask, completeTask, listTasks, dueTasks, logCommunication, listCommunications } from "@/app/(app)/tasks/actions";
+import { deleteTask, deleteDoneTasks, createTask, completeTask, listTasks, dueTasks, logCommunication, listCommunications } from "@/app/(app)/tasks/actions";
 import { addResidency } from "@/app/(app)/residencies/actions";
 import { dashboardStats } from "@/app/(app)/dashboard-stats";
 
@@ -76,6 +76,21 @@ describe("tasks and communications", () => {
     expect(taskPhase(t, "2026-11-30").phase).toBe("upcoming");
     expect(taskPhase({ ...t, status: "done" }, "2026-12-30").phase).toBe("done");
     await completeTask(t.id);
+  });
+  it("deletes only completed tasks of the own company", async () => {
+    setSessionOverride(s(a));
+    await createTask({ title: "منجزة-ح" }); await createTask({ title: "مفتوحة-ح" });
+    const find = async (n: string) => (await listTasks()).find((x) => x.title === n)!;
+    const doneId = (await find("منجزة-ح")).id, openId = (await find("مفتوحة-ح")).id;
+    await completeTask(doneId);
+    expect((await deleteTask(openId)).deleted).toBe(0);
+    setSessionOverride(s(b));
+    expect((await deleteTask(doneId)).deleted).toBe(0);
+    setSessionOverride(s(a));
+    expect((await deleteDoneTasks()).deleted).toBeGreaterThanOrEqual(1);
+    const left = (await listTasks()).map((x) => x.title);
+    expect(left).not.toContain("منجزة-ح"); expect(left).toContain("مفتوحة-ح");
+    await completeTask(openId); await deleteDoneTasks();
   });
   it("dueTasks respects reminder date and status", async () => {
     setSessionOverride(s(a));

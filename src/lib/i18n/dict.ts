@@ -109,7 +109,7 @@ export const EN: Record<string, string> = {
   "صورة الاتفاق": "Agreement photo", "المستند": "Document",
   // tasks
   "مهمة جديدة": "New task", "من تاريخ": "From date", "إلى تاريخ": "To date", "تاريخ التذكير": "Reminder date", "المهمة": "Task", "المدة (أيام)": "Duration (days)", "المتبقي": "Remaining", "التذكير": "Reminder",
-  "منجزة": "Done", "جارية": "In progress", "إنجاز": "Complete", "متأخرة": "Overdue", "لم تبدأ": "Not started", "تذكير": "Reminder", "مهمة حان موعد تذكيرها": "task(s) due for reminder",
+  "منجزة": "Done", "جارية": "In progress", "إنجاز": "Complete", "حذف كل المهام المنجزة": "Delete all completed tasks", "متأخرة": "Overdue", "لم تبدأ": "Not started", "تذكير": "Reminder", "مهمة حان موعد تذكيرها": "task(s) due for reminder",
   // penalties / expenses
   "تسجيل مخالفة": "Log violation", "نوع الغرامة": "Penalty type", "قيمة الجزاء (فارغ = المبلغ الافتراضي)": "Penalty value (empty = default amount)", "الجزاء": "Penalty", "نوع جديد": "New type",
   "المبلغ الافتراضي": "Default amount", "تسجيل مصروف": "Log expense", "الشخص (اختياري)": "Person (optional)", "المشروع (اختياري)": "Project (optional)", "التصنيف": "Category", "تصنيفات النفقات": "Expense categories",
