@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import DigitInput from "./DigitInput";
 
 const input = "h-12 w-full min-w-0 rounded-xl border border-gray-300 bg-white px-3 text-base outline-none transition focus:border-[#fc950a] focus:ring-2 focus:ring-[#fc950a]/30";
 
@@ -6,7 +7,9 @@ export function JField({ label, name, required, type = "text", inputMode }: { la
   return (
     <label className="grid min-w-0 gap-1.5 text-sm">
       <span className="font-medium text-[#260b14]">{label}{required && <span className="text-[#fc950a]"> *</span>}</span>
-      <input name={name} type={type} required={required} inputMode={inputMode} className={input} />
+      {inputMode === "numeric" || inputMode === "tel"
+        ? <DigitInput name={name} type={type} required={required} inputMode={inputMode} className={input} />
+        : <input name={name} type={type} required={required} inputMode={inputMode} className={input} />}
     </label>
   );
 }

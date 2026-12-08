@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { JField, JSelect, Step } from "@/components/join-ui";
+import { JField, Step } from "@/components/join-ui";
 import LangToggle from "@/components/LangToggle";
 import { getLang } from "@/lib/i18n/lang";
 import JoinForm from "@/components/JoinForm";
@@ -46,14 +46,10 @@ export default async function JoinPage({ params }: { params: Promise<{ token: st
               <Step n={2} title="بيانات الهوية (تتعبّى تلقائياً)">
                 <JField label="الاسم الكامل" name="fullName" required />
                 <JField label="رقم الهوية" name="nationalId" required inputMode="numeric" />
-                <div className="grid grid-cols-2 gap-3">
-                  <JField label="الجنسية" name="nationality" />
-                  <JField label="المهنة" name="profession" />
-                </div>
+                <JField label="الجنسية" name="nationality" />
               </Step>
               <Step n={3} title="بياناتك">
                 <JField label="رقم الجوال" name="phone" required type="tel" inputMode="tel" />
-                <JSelect label="النوع" name="kind" required options={[{ value: "employee", label: "موظف" }, { value: "guide", label: "مرشد" }]} />
               </Step>
               <Step n={4} title="صورتك الشخصية">
                 <PhotoUpload card name="photoUrl" label="الصورة الشخصية" endpoint={endpoint} imageOnly capture="user" required preview={false} hint="صورة واضحة للوجه" />
