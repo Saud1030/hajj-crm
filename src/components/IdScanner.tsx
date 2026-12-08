@@ -61,17 +61,39 @@ export default function IdScanner({ card, uploadEndpoint, photoName = "idPhotoUr
       const { createWorker } = await import("tesseract.js");
       const [we, wa] = await Promise.all([createWorker("eng"), createWorker("ara")]);
       const texts: { eng: string; ara: string }[] = [];
+      const files2 = [...files].slice(0, 2);
       const read = async (mode: "gray" | "bw") => {
-        for (const file of [...files].slice(0, 2)) {
+        for (const file of files2) {
           const c = await prepare(file, mode);
           const [e, a] = await Promise.all([we.recognize(c), wa.recognize(c)]);
           texts.push({ eng: e.data.text, ara: a.data.text });
         }
       };
+      // Numbers-only pass: sparse-text mode with digit whitelists finds the ID number (Arabic-Indic or Latin) anywhere on the card.
+      const readDigits = async (mode: "gray" | "bw") => {
+        await Promise.all([
+          we.setParameters({ tessedit_char_whitelist: "0123456789", tessedit_pageseg_mode: "11" as never }),
+          wa.setParameters({ tessedit_char_whitelist: "٠١٢٣٤٥٦٧٨٩0123456789", tessedit_pageseg_mode: "11" as never }),
+        ]);
+        for (const file of files2) {
+          const c = await prepare(file, mode);
+          const [e, a] = await Promise.all([we.recognize(c), wa.recognize(c)]);
+          texts.push({ eng: e.data.text, ara: a.data.text });
+        }
+        await Promise.all([
+          we.setParameters({ tessedit_char_whitelist: "", tessedit_pageseg_mode: "3" as never }),
+          wa.setParameters({ tessedit_char_whitelist: "", tessedit_pageseg_mode: "3" as never }),
+        ]);
+      };
+      const lacking = (f: IdFields) => !f.nationalId || !f.fullName || !!f.nameIsLatin || !f.nationality;
       await read("gray");
-      // Second, sharper pass only when something important is still missing.
-      const first = mergeIdText(texts);
-      if (!first.nationalId || !first.fullName || first.nameIsLatin || !first.nationality || (first.nationalId.startsWith("2") && !first.profession)) { setMsg("جارٍ تحسين دقة القراءة..."); await read("bw"); }
+      if (!mergeIdText(texts).nationalId) { setMsg("جارٍ قراءة رقم الهوية..."); await readDigits("gray"); }
+      // Sharper pass only when something important is still missing.
+      if (lacking(mergeIdText(texts))) {
+        setMsg("جارٍ تحسين دقة القراءة...");
+        await read("bw");
+        if (!mergeIdText(texts).nationalId) await readDigits("bw");
+      }
       await Promise.all([we.terminate(), wa.terminate()]);
       const f: IdFields = mergeIdText(texts);
       const filled: string[] = [];

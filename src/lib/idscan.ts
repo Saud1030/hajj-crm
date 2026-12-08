@@ -20,6 +20,9 @@ export function extractId(text: string): string | null {
   for (const r of runs) {
     const d = r.replace(/\s/g, "");
     for (let i = 0; i + 10 <= d.length && i < 6; i++) cands.add(d.slice(i, i + 10));
+    // Right-to-left OCR can hand the digits back reversed.
+    const rev = [...d].reverse().join("");
+    for (let i = 0; i + 10 <= rev.length && i < 6; i++) cands.add(rev.slice(i, i + 10));
   }
   for (const c of cands) if (saudiIdValid(c)) return c;
   return null;

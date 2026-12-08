@@ -70,4 +70,11 @@ describe("ID card reading", () => {
     // label lost: the country word is still found, the card's «مقيم» is ignored
     expect(mergeIdText([{ eng: "2416144596", ara: "سعد ابوالعالم عبدالشكور حسين علي\nميانمار مقيم" }]).nationality).toBe("ميانمار");
   });
+  it("finds an Arabic-Indic ID, also when the OCR returns it reversed or spaced", () => {
+    const ar = "٢٤١٦١٤٤٥٩٦";
+    expect(extractId(`الرقم ${ar} نسخة ٣`)).toBe("2416144596");
+    expect(extractId([...ar].reverse().join(""))).toBe("2416144596");
+    expect(extractId("٢٤١٦١ ٤٤٥٩٦")).toBe("2416144596");
+    expect(extractId("٠٠٠٠٠٠٠٠٠٠")).toBeNull();
+  });
 });
