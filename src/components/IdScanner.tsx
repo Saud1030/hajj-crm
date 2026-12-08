@@ -2,6 +2,8 @@
 import { useState } from "react";
 import { mergeIdText, type IdFields } from "@/lib/idscan";
 import { shrink } from "./PhotoUpload";
+import { findBarcodeCaption, captionBoxes } from "@/lib/barcode";
+import { saudiIdValid } from "@/lib/idscan";
 
 /** Downscales and boosts contrast so OCR is fast and the digits stay crisp. */
 async function prepare(file: File, mode: "gray" | "bw" = "gray"): Promise<HTMLCanvasElement> {
@@ -93,6 +95,29 @@ export default function IdScanner({ card, uploadEndpoint, photoName = "idPhotoUr
         setMsg("جارٍ تحسين دقة القراءة...");
         await read("bw");
         if (!mergeIdText(texts).nationalId) await readDigits("bw");
+      }
+      // Last resort: resident IDs print the number in Latin digits under the barcode. Crop it, enlarge, accept only a valid ID.
+      if (!mergeIdText(texts).nationalId) {
+        setMsg("جارٍ قراءة الرقم تحت الباركود...");
+        await we.setParameters({ tessedit_char_whitelist: "0123456789", tessedit_pageseg_mode: "7" as never });
+        search: for (const file of files2) {
+          const c = await prepare(file, "gray");
+          const px = c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data;
+          const gray = new Uint8Array(c.width * c.height);
+          for (let i = 0; i < gray.length; i++) gray[i] = px[i * 4];
+          const bar = findBarcodeCaption({ data: gray, width: c.width, height: c.height });
+          if (!bar) continue;
+          for (const b of captionBoxes(bar, c.width, c.height)) for (const hh of [200, 160, 260]) {
+            const bw = b.x1 - b.x0, bh = b.y1 - b.y0; if (bw < 20 || bh < 8) continue;
+            const k = hh / bh, o = document.createElement("canvas");
+            o.width = Math.round(bw * k) + 60; o.height = hh + 40;
+            const g = o.getContext("2d")!; g.fillStyle = "#fff"; g.fillRect(0, 0, o.width, o.height);
+            g.drawImage(c, b.x0, b.y0, bw, bh, 30, 20, Math.round(bw * k), hh);
+            const t = (await we.recognize(o)).data.text.replace(/\D/g, "");
+            const hit = (t.match(/[12]\d{9}/g) || []).find(saudiIdValid);
+            if (hit) { texts.push({ eng: hit, ara: "" }); break search; }
+          }
+        }
       }
       await Promise.all([we.terminate(), wa.terminate()]);
       const f: IdFields = mergeIdText(texts);
