@@ -44,7 +44,7 @@ export function parseMrz(text: string): { nameLatin: string | null; nationality:
   }
   let nationality: string | null = null;
   for (const l of lines) {
-    const m = l.match(/\d{6}\d[MF<]\d{6}\d([A-Z]{3})/);
+    const m = l.match(/\d{6}\d[MF<]\d{6}\d([A-Z]{3})/) ?? l.match(/[MF<]\d{6,7}([A-Z]{3})/);
     if (m && NAT[m[1]]) { nationality = NAT[m[1]]; break; }
   }
   return { nameLatin, nationality };
@@ -106,6 +106,25 @@ export function pickLabelled(text: string, label: RegExp, maxWords = 3): string 
   return rest.join(" ");
 }
 
+const EN_COUNTRY: Record<string, string> = {
+  PAKISTAN: "باكستاني", INDIA: "هندي", BANGLADESH: "بنغلاديشي", EGYPT: "مصري", YEMEN: "يمني", SUDAN: "سوداني", SYRIA: "سوري", JORDAN: "أردني", PHILIPPINES: "فلبيني",
+  INDONESIA: "إندونيسي", NEPAL: "نيبالي", "SRI LANKA": "سريلانكي", ETHIOPIA: "إثيوبي", ERITREA: "إريتري", SOMALIA: "صومالي", AFGHANISTAN: "أفغاني", MYANMAR: "ميانماري",
+  NIGERIA: "نيجيري", KENYA: "كيني", UGANDA: "أوغندي", MOROCCO: "مغربي", TUNISIA: "تونسي", ALGERIA: "جزائري", LEBANON: "لبناني", IRAQ: "عراقي", TURKEY: "تركي", CHAD: "تشادي", PALESTINE: "فلسطيني",
+};
+/** Last-resort nationality: any short Arabic/English line that is (close to) a known nationality or country, ignoring the Saudi header on residents' cards. */
+export function guessNationality(texts: { eng: string; ara: string }[], resident: boolean): string | null {
+  const list = resident ? NATIONALITIES.filter((n) => !/سعود/.test(n)) : NATIONALITIES;
+  for (const t of texts) {
+    for (const l of t.ara.split(/\r?\n/)) {
+      const c = l.replace(/[^؀-ۿ\s]/g, " ").replace(/\s+/g, " ").trim();
+      if (c.length >= 3 && c.split(" ").length <= 2 && !AR_LABEL.test(c)) { const m = snapTo(c, list); if (m) return m; }
+    }
+    const up = t.eng.toUpperCase();
+    for (const [k, v] of Object.entries(EN_COUNTRY)) if (new RegExp(`\\b${k}\\b`).test(up)) return v;
+  }
+  return null;
+}
+
 export type IdFields = { fullName?: string; nameIsLatin?: boolean; nationalId?: string; nationality?: string; profession?: string };
 
 /** Merges the text read from one or more card images into form fields. */
@@ -129,6 +148,7 @@ export function mergeIdText(texts: { eng: string; ara: string }[]): IdFields {
   }
   if (!out.nationality) for (const t of texts) { const n = parseMrz(t.eng).nationality; if (n) { out.nationality = n; break; } }
   if (!out.fullName && latin) { out.fullName = latin; out.nameIsLatin = true; }
+  if (!out.nationality) out.nationality = guessNationality(texts, out.nationalId?.startsWith("2") ?? false) ?? undefined;
   if (!out.nationality && out.nationalId?.startsWith("1")) out.nationality = "سعودي";
   return out;
 }
