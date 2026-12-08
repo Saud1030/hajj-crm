@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Page, Card, Table, Badge } from "@/components/ui";
+import Thumb from "@/components/Thumb";
 import ActionForm from "@/components/ActionForm";
 import PersonFields from "@/components/PersonForm";
 import { searchPeople, createPersonAction } from "./actions";
@@ -18,7 +19,8 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
           <button className="rounded-lg bg-[#3b4a7a] px-5 py-2 text-white">بحث</button>
         </form>
       </Card>
-      <Table head={["الاسم", "النوع", "الهوية", "الجوال", "المدينة", "الحالة"]} rows={rows.map((p) => [
+      <Table head={["الصورة", "الهوية", "الاسم", "النوع", "رقم الهوية", "الجوال", "المدينة", "الحالة"]} rows={rows.map((p) => [
+        <Thumb key="ph" url={p.photoUrl} alt="الصورة الشخصية" />, <Thumb key="id" url={p.idPhotoUrl} alt="صورة الهوية" />,
         <Link key="n" href={`/people/${p.id}`} className="text-[#3b4a7a] underline">{p.fullName}</Link>,
         p.kind === "guide" ? "مرشد" : "موظف", p.nationalId, p.phone ?? "—", p.city ?? "—",
         <Badge key="s" tone={p.status === "active" ? "green" : "gray"}>{p.status === "active" ? "نشط" : "غير نشط"}</Badge>,

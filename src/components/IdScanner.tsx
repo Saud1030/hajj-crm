@@ -78,7 +78,6 @@ export default function IdScanner({ card, uploadEndpoint, photoName = "idPhotoUr
       if (f.nationalId && setField("nationalId", f.nationalId)) filled.push("رقم الهوية");
       if (f.fullName && setField("fullName", f.fullName)) filled.push("الاسم");
       if (f.nationality && setField("nationality", f.nationality)) filled.push("الجنسية");
-      if (f.profession && setField("profession", f.profession)) filled.push("المهنة");
       if (!filled.length) { setState("fail"); setMsg("ما قدرت أقرأ الهوية. صوّرها بإضاءة واضحة وبدون انعكاس، أو عبّي البيانات يدوياً."); return; }
       setState("done");
       setMsg(`تم تعبئة: ${filled.join("، ")}. راجع البيانات وصحّحها لو فيه خطأ${f.nameIsLatin ? " (الاسم انقرأ بالإنجليزي، اكتبه بالعربي)" : ""}.`);

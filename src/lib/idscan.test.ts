@@ -62,4 +62,12 @@ describe("ID card reading", () => {
     expect(mergeIdText([{ eng: ID, ara: "" }]).nationality).toBe("سعودي");
     expect(guessNationality([{ eng: "", ara: "هندي" }], true)).toBe("هندي");
   });
+  it("reads a real resident ID layout: unlabelled name, Arabic-Indic number, «ميانمار / مقيم» nationality", () => {
+    const ara = ["المملكة العربية السعودية", "وزارة الداخلية", "هوية مقيم", "سعد ابوالعالم عبدالشكور حسين علي", "الرقم ٢٤١٦١٤٤٥٩٦ نسخة ٣",
+      "مكان الإصدار ش/معالجة فئات العاصمة المقدسة", "الإصدار ١٤٤٧/٠٦/١٢ الميلاد ٢٠٠٧/٠١/٢٠", "المهنة سائق سيارة", "الجنسية ميانمار / مقيم الديانة الاسلام", "صاحب العمل مؤسسة ركاز النجاح التجارية"].join("\n");
+    const f = mergeIdText([{ eng: "KINGDOM OF SAUDI ARABIA\n2416144596", ara }]);
+    expect(f).toMatchObject({ fullName: "سعد ابوالعالم عبدالشكور حسين علي", nationalId: "2416144596", nationality: "ميانمار" });
+    // label lost: the country word is still found, the card's «مقيم» is ignored
+    expect(mergeIdText([{ eng: "2416144596", ara: "سعد ابوالعالم عبدالشكور حسين علي\nميانمار مقيم" }]).nationality).toBe("ميانمار");
+  });
 });

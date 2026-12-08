@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { Table, Badge, Field, SelectField } from "@/components/ui";
+import Thumb from "@/components/Thumb";
 import ActionForm from "@/components/ActionForm";
 import { STATUS_LABEL, EMPLOYMENT_LABEL, profileComplete } from "@/lib/recruitment";
 import { selectForm, decideForm, separateForm, convertApplicantAction } from "./actions";
 
 type Row = {
   id: string; fullName: string; phone: string | null; kind: "employee" | "guide"; status: string; personId: string | null;
-  nationalId: string | null; nationality: string | null; city: string | null; vacancyId: string | null;
+  nationalId: string | null; nationality: string | null; city: string | null; profession?: string | null; photoUrl?: string | null; idPhotoUrl?: string | null; vacancyId: string | null;
   employmentType: string | null; vacancyTitle: string | null; partnerName: string | null; endDate: string | null;
 };
 const tone = (s: string) => (["accepted", "hired"].includes(s) ? "green" : s === "rejected" || s === "terminated" ? "red" : ["resigned", "ended"].includes(s) ? "gray" : "amber") as "green" | "red" | "gray" | "amber";
@@ -38,9 +39,10 @@ function Actions({ a }: { a: Row }) {
 
 export default function ApplicantTable({ rows }: { rows: Row[] }) {
   return (
-    <Table head={["الاسم", "الجوال", "النوع", "الوظيفة", "الملف", "الحالة", "إجراء"]} rows={rows.map((a) => [
+    <Table head={["الصورة", "الهوية", "الاسم", "الجوال", "الجنسية", "المهنة", "النوع", "الوظيفة", "الملف", "الحالة", "إجراء"]} rows={rows.map((a) => [
+      <Thumb key="ph" url={a.photoUrl} alt="الصورة الشخصية" />, <Thumb key="id" url={a.idPhotoUrl} alt="صورة الهوية" />,
       <Link key="n" href={`/recruitment/applicant/${a.id}`} className={link}>{a.fullName}</Link>,
-      a.phone ?? "—", a.kind === "guide" ? "مرشد" : "موظف", a.vacancyTitle ?? "—",
+      a.phone ?? "—", a.nationality ?? "—", a.profession ?? "—", a.kind === "guide" ? "مرشد" : "موظف", a.vacancyTitle ?? "—",
       a.personId ? <Badge key="p" tone="green">تم إنشاؤه</Badge> : profileComplete(a) ? <Badge key="p" tone="green">مكتمل</Badge> : <Badge key="p" tone="amber">غير مكتمل</Badge>,
       <Badge key="s" tone={tone(a.status)}>{STATUS_LABEL[a.status]}{a.status === "hired" && a.employmentType ? ` - ${EMPLOYMENT_LABEL[a.employmentType]}` : ""}</Badge>,
       <Actions key="x" a={a} />,

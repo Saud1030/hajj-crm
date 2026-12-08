@@ -35,6 +35,7 @@ export const EN: Record<string, string> = {
   "بيانات الهوية (تتعبّى تلقائياً)": "ID details (filled automatically)", "صورتك الشخصية": "Your personal photo", "صوّر الهوية أو الإقامة": "Photograph your ID or iqama", "تتعبّى البيانات تلقائياً (الوجه والخلف أفضل)": "Details fill automatically (front and back works best)",
   "تم رفع الصورة ✓": "Photo uploaded ✓",
   "جارٍ تحسين دقة القراءة...": "Improving reading accuracy...",
+  "لا توجد صورة": "No photo", "الصورة": "Photo",
   // login & public
   "تسجيل الدخول": "Sign in", "دخول": "Sign in", "اطلب حساب جديد": "Request a new account", "ما عندك حساب؟": "No account?", "رجوع لتسجيل الدخول": "Back to sign in",
   "إرسال الطلب": "Submit request", "طلب حساب جديد": "New account request", "مرحباً": "Welcome", "البريد أو كلمة المرور غير صحيحة": "Email or password is incorrect",

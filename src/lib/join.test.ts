@@ -15,6 +15,14 @@ beforeAll(async () => { const d = await makeTestDb(); a = await seedCompany(d, "
 afterEach(() => setSessionOverride(undefined));
 
 describe("capacity-limited registration link", () => {
+  it("stores nationality and profession and lists photos for the control panel", async () => {
+    setSessionOverride(s(a));
+    const r = await createLink(3); if (!r.ok) throw new Error();
+    expect((await registerViaLink(r.token, { ...person(60), fullName: "سعد", nationality: "ميانمار", profession: "سائق سيارة" })).ok).toBe(true);
+    const { listApplicants } = await import("@/app/(app)/recruitment/actions");
+    const row = (await listApplicants()).find((x) => x.nationalId === person(60).nationalId)!;
+    expect(row).toMatchObject({ nationality: "ميانمار", profession: "سائق سيارة", photoUrl: person(60).photoUrl, idPhotoUrl: person(60).idPhotoUrl });
+  });
   it("accepts registrations until capacity, then closes", async () => {
     setSessionOverride(s(a));
     const r = await createLink(2); if (!r.ok) throw new Error();

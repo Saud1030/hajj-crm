@@ -94,14 +94,21 @@ export const NATIONALITIES = [
   "تونسي", "تونس", "جزائري", "الجزائر", "تركي", "تركيا",
 ] as const;
 
-/** Words written after a label (e.g. «المهنة») on the card, with other card labels removed. The value may sit on the next line. */
+const RELIGION = /^(الاسلام|الإسلام|مسلم|الديانة)$/;
+/** Words written after a label (e.g. «الجنسية»), stopping at a "/" or the next card label. The value may sit on the next line. */
 export function pickLabelled(text: string, label: RegExp, maxWords = 3): string | null {
-  const lines = text.split(/\r?\n/).map((l) => l.replace(/[^؀-ۿ\s]/g, " ").replace(/\s+/g, " ").trim()).filter(Boolean);
-  const strip = (l: string) => l.replace(new RegExp(label.source, "g"), " ").split(" ").filter((w) => w.length >= 2 && !AR_LABEL.test(w));
+  const lines = text.split(/\r?\n/).map((l) => l.replace(/\//g, " | ").replace(/[^؀-ۿ|\s]/g, " ").replace(/\s+/g, " ").trim()).filter(Boolean);
+  const take = (words: string[]) => {
+    const out: string[] = [];
+    for (const w of words) { if (w === "|" || AR_LABEL.test(w) || RELIGION.test(w)) break; if (w.length >= 2) out.push(w); }
+    return out;
+  };
   const i = lines.findIndex((l) => label.test(l));
   if (i < 0) return null;
-  let rest = strip(lines[i]);
-  if (!rest.length && lines[i + 1] && !AR_LABEL.test(lines[i + 1])) rest = lines[i + 1].split(" ").filter((w) => w.length >= 2);
+  const m = label.exec(lines[i])!;
+  let rest = take(lines[i].slice(m.index + m[0].length).split(" ").filter(Boolean));
+  if (!rest.length) rest = take(lines[i].slice(0, m.index).split(" ").filter(Boolean).reverse()).reverse();
+  if (!rest.length && lines[i + 1] && !AR_LABEL.test(lines[i + 1])) rest = take(lines[i + 1].split(" ").filter(Boolean));
   if (!rest.length || rest.length > maxWords) return null;
   return rest.join(" ");
 }
@@ -119,6 +126,7 @@ export function guessNationality(texts: { eng: string; ara: string }[], resident
       const c = l.replace(/[^؀-ۿ\s]/g, " ").replace(/\s+/g, " ").trim();
       if (c.length >= 3 && c.split(" ").length <= 2 && !AR_LABEL.test(c)) { const m = snapTo(c, list); if (m) return m; }
     }
+    for (const w of t.ara.split(/\s+/)) { const c = w.replace(/[^؀-ۿ]/g, ""); if (c.length >= 4 && !AR_LABEL.test(c)) { const m = snapTo(c, list); if (m) return m; } }
     const up = t.eng.toUpperCase();
     for (const [k, v] of Object.entries(EN_COUNTRY)) if (new RegExp(`\\b${k}\\b`).test(up)) return v;
   }
