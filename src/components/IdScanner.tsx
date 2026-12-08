@@ -4,9 +4,9 @@ import { mergeIdText, type IdFields } from "@/lib/idscan";
 import { shrink } from "./PhotoUpload";
 
 /** Downscales and boosts contrast so OCR is fast and the digits stay crisp. */
-async function prepare(file: File): Promise<HTMLCanvasElement> {
+async function prepare(file: File, mode: "gray" | "bw" = "gray"): Promise<HTMLCanvasElement> {
   const bmp = await createImageBitmap(file);
-  const scale = Math.min(1, 1800 / Math.max(bmp.width, bmp.height));
+  const scale = mode === "bw" ? Math.min(2, 2400 / Math.max(bmp.width, bmp.height)) : Math.min(1, 1800 / Math.max(bmp.width, bmp.height));
   const c = document.createElement("canvas");
   c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
   const g = c.getContext("2d")!;
@@ -16,6 +16,13 @@ async function prepare(file: File): Promise<HTMLCanvasElement> {
   for (let i = 0; i < d.length; i += 4) { const y = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000; d[i] = d[i + 1] = d[i + 2] = y; if (y < lo) lo = y; if (y > hi) hi = y; }
   const k = hi > lo ? 255 / (hi - lo) : 1;
   for (let i = 0; i < d.length; i += 4) { const v = Math.max(0, Math.min(255, (d[i] - lo) * k)); d[i] = d[i + 1] = d[i + 2] = v; }
+  if (mode === "bw") { // Otsu threshold: sharp black text on white
+    const hist = new Array(256).fill(0); for (let i = 0; i < d.length; i += 4) hist[d[i] | 0]++;
+    const total = d.length / 4; let sum = 0; for (let t = 0; t < 256; t++) sum += t * hist[t];
+    let wB = 0, sB = 0, max = 0, th = 128;
+    for (let t = 0; t < 256; t++) { wB += hist[t]; if (!wB) continue; const wF = total - wB; if (!wF) break; sB += t * hist[t]; const v = wB * wF * (sB / wB - (sum - sB) / wF) ** 2; if (v > max) { max = v; th = t; } }
+    for (let i = 0; i < d.length; i += 4) { const v = d[i] > th ? 255 : 0; d[i] = d[i + 1] = d[i + 2] = v; }
+  }
   g.putImageData(img, 0, 0);
   return c;
 }
@@ -52,13 +59,19 @@ export default function IdScanner({ card, uploadEndpoint, photoName = "idPhotoUr
     }
     try {
       const { createWorker } = await import("tesseract.js");
-      const canvases = await Promise.all([...files].slice(0, 2).map(prepare));
       const [we, wa] = await Promise.all([createWorker("eng"), createWorker("ara")]);
       const texts: { eng: string; ara: string }[] = [];
-      for (const c of canvases) {
-        const [e, a] = await Promise.all([we.recognize(c), wa.recognize(c)]);
-        texts.push({ eng: e.data.text, ara: a.data.text });
-      }
+      const read = async (mode: "gray" | "bw") => {
+        for (const file of [...files].slice(0, 2)) {
+          const c = await prepare(file, mode);
+          const [e, a] = await Promise.all([we.recognize(c), wa.recognize(c)]);
+          texts.push({ eng: e.data.text, ara: a.data.text });
+        }
+      };
+      await read("gray");
+      // Second, sharper pass only when something important is still missing.
+      const first = mergeIdText(texts);
+      if (!first.nationalId || !first.fullName || first.nameIsLatin || !first.nationality || (first.nationalId.startsWith("2") && !first.profession)) { setMsg("جارٍ تحسين دقة القراءة..."); await read("bw"); }
       await Promise.all([we.terminate(), wa.terminate()]);
       const f: IdFields = mergeIdText(texts);
       const filled: string[] = [];

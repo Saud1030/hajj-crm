@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { saudiIdValid, extractId, parseMrz, pickArabicName, pickLabelled, mergeIdText } from "./idscan";
+import { saudiIdValid, extractId, parseMrz, pickArabicName, pickLabelled, snapTo, PROFESSIONS, NATIONALITIES, mergeIdText } from "./idscan";
 
 const withCheck = (first9: string) => { for (let c = 0; c < 10; c++) if (saudiIdValid(first9 + c)) return first9 + c; throw new Error(); };
 const ID = withCheck("108765432");
@@ -42,5 +42,16 @@ describe("ID card reading", () => {
     expect(f).toMatchObject({ nationality: "باكستان", profession: "سائق" });
     const g = mergeIdText([{ eng: `IDSAU<<\n9001019M2501015PAK<<<<<<<<<<<6`, ara: "" }, { eng: "2087654320", ara: "" }]);
     expect(g.nationality).toBe("باكستاني");
+  });
+  it("corrects OCR slips against known professions and nationalities", () => {
+    expect(snapTo("سانق", PROFESSIONS)).toBe("سائق");
+    expect(snapTo("عاءل", PROFESSIONS)).toBe("عامل");
+    expect(snapTo("باكستاين", NATIONALITIES)).toBe("باكستان");
+    expect(snapTo("كلمة غريبة جدا", PROFESSIONS)).toBeNull();
+  });
+  it("takes the value from the next line and finds a profession when the label is lost", () => {
+    expect(pickLabelled("المهنة\nسائق", /المهنة/, 3)).toBe("سائق");
+    const f = mergeIdText([{ eng: withCheck("208765432"), ara: "الاسم أحمد خان علي\nسانق\nباكستان" }]);
+    expect(f.profession).toBe("سائق");
   });
 });

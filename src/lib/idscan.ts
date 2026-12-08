@@ -62,12 +62,46 @@ export function pickArabicName(text: string): string | null {
   return cands.sort((a, b) => b.length - a.length)[0] ?? null;
 }
 
-/** Words written after a label (e.g. «المهنة») on the card, with other card labels removed. */
+const lev = (a: string, b: string) => {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return d[a.length][b.length];
+};
+/** Snaps an OCR'd word/phrase to the closest known spelling (tolerating ~1 error per 4 letters); null when nothing is close. */
+export function snapTo(text: string, list: readonly string[]): string | null {
+  const t = text.replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").trim();
+  let best: string | null = null, bd = Infinity;
+  for (const w of list) {
+    const n = w.replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه");
+    const d = lev(t, n);
+    if (d < bd && d <= Math.floor(n.length / 4)) { bd = d; best = w; }
+  }
+  return best;
+}
+
+/** Common iqama professions; used to correct misread letters and to find the profession even when the label is lost. */
+export const PROFESSIONS = [
+  "سائق", "سائق خاص", "سائق شاحنة", "سائق حافلة", "سائق نقل", "عامل", "عامل نظافة", "عامل بناء", "عامل عادي", "فني", "فني كهرباء", "فني سباكة", "فني صيانة", "فني تكييف",
+  "مشرف", "مشرف عمال", "محاسب", "مدير", "مدير مبيعات", "مندوب مبيعات", "بائع", "كاشير", "طباخ", "طباخ ماهر", "نجار", "حداد", "دهان", "سباك", "كهربائي", "ميكانيكي",
+  "حارس أمن", "حارس", "خياط", "حلاق", "مزارع", "راعي", "عامل زراعي", "مهندس", "فني حاسب", "ممرض", "مساعد", "إداري", "سكرتير", "منسق", "مرشد", "مرشد سياحي", "عامل مطعم",
+  "عامل مستودع", "أمين مستودع", "مساح", "لحام", "مبلط", "مراقب", "منظف", "خادم", "مشغل", "مشغل آلة", "مصور", "مترجم", "مندوب",
+] as const;
+export const NATIONALITIES = [
+  "سعودي", "السعودية", "مصري", "مصر", "يمني", "اليمن", "سوداني", "السودان", "سوري", "سوريا", "أردني", "الأردن", "فلسطيني", "فلسطين", "لبناني", "لبنان", "عراقي", "العراق",
+  "باكستاني", "باكستان", "هندي", "الهند", "بنغلاديشي", "بنغلاديش", "إندونيسي", "اندونيسيا", "فلبيني", "الفلبين", "نيبالي", "نيبال", "سريلانكي", "سريلانكا", "أفغاني", "افغانستان",
+  "إثيوبي", "اثيوبيا", "إريتري", "اريتريا", "صومالي", "الصومال", "كيني", "كينيا", "أوغندي", "اوغندا", "نيجيري", "نيجيريا", "تشادي", "تشاد", "ميانماري", "ميانمار", "مغربي", "المغرب",
+  "تونسي", "تونس", "جزائري", "الجزائر", "تركي", "تركيا",
+] as const;
+
+/** Words written after a label (e.g. «المهنة») on the card, with other card labels removed. The value may sit on the next line. */
 export function pickLabelled(text: string, label: RegExp, maxWords = 3): string | null {
   const lines = text.split(/\r?\n/).map((l) => l.replace(/[^؀-ۿ\s]/g, " ").replace(/\s+/g, " ").trim()).filter(Boolean);
-  const line = lines.find((l) => label.test(l));
-  if (!line) return null;
-  const rest = line.replace(new RegExp(label.source, "g"), " ").split(" ").filter((w) => w.length >= 2 && !AR_LABEL.test(w));
+  const strip = (l: string) => l.replace(new RegExp(label.source, "g"), " ").split(" ").filter((w) => w.length >= 2 && !AR_LABEL.test(w));
+  const i = lines.findIndex((l) => label.test(l));
+  if (i < 0) return null;
+  let rest = strip(lines[i]);
+  if (!rest.length && lines[i + 1] && !AR_LABEL.test(lines[i + 1])) rest = lines[i + 1].split(" ").filter((w) => w.length >= 2);
   if (!rest.length || rest.length > maxWords) return null;
   return rest.join(" ");
 }
@@ -82,10 +116,16 @@ export function mergeIdText(texts: { eng: string; ara: string }[]): IdFields {
     out.nationalId ??= extractId(t.eng) ?? extractId(t.ara) ?? undefined;
     const m = parseMrz(t.eng);
     latin ??= m.nameLatin;
-    out.nationality ??= pickLabelled(t.ara, /الجنسية/, 2) ?? undefined;
-    out.profession ??= pickLabelled(t.ara, /المهنة/, 3) ?? undefined;
+    const nat = pickLabelled(t.ara, /الجنسية/, 2);
+    if (nat) out.nationality ??= snapTo(nat, NATIONALITIES) ?? nat;
+    const prof = pickLabelled(t.ara, /المهنة/, 3);
+    if (prof) out.profession ??= snapTo(prof, PROFESSIONS) ?? prof;
     const ar = pickArabicName(t.ara);
     if (ar && !out.fullName) out.fullName = ar;
+  }
+  if (!out.profession && out.nationalId?.startsWith("2")) {
+    // Label lost to OCR: look for any line that is (close to) a known profession.
+    for (const t of texts) for (const l of t.ara.split(/\r?\n/)) { const c = l.replace(/[^؀-ۿ\s]/g, " ").replace(/\s+/g, " ").trim(); if (c.length >= 3 && c.split(" ").length <= 3) { const m = snapTo(c, PROFESSIONS); if (m) { out.profession = m; break; } } }
   }
   if (!out.nationality) for (const t of texts) { const n = parseMrz(t.eng).nationality; if (n) { out.nationality = n; break; } }
   if (!out.fullName && latin) { out.fullName = latin; out.nameIsLatin = true; }
