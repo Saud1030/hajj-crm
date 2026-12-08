@@ -23,7 +23,7 @@ export default async function JoinPage({ params }: { params: Promise<{ token: st
   const endpoint = `/api/join-upload?token=${token}`;
   return (
     <div className="min-h-screen bg-[#f6f1ea] pb-10">
-      <header className="relative overflow-hidden bg-[#260b14] px-5 pb-16 pt-5 text-center text-white" style={{ backgroundImage: PATTERN }}>
+      <header className="relative overflow-hidden bg-[#260b14] px-5 pb-14 pt-5 text-center text-white" style={{ backgroundImage: PATTERN }}>
         <div className="absolute inset-x-0 bottom-0 h-1 bg-gradient-to-l from-transparent via-[#fc950a] to-transparent" />
         <div className="mx-auto flex max-w-lg justify-end"><LangToggle lang={lang} className="bg-white/10 text-white" /></div>
         <div className="mx-auto mt-1 w-fit rounded-2xl bg-white px-4 py-2 shadow-lg">
@@ -33,7 +33,7 @@ export default async function JoinPage({ params }: { params: Promise<{ token: st
         <p className="mt-1 text-sm text-white/75">سجّل بياناتك للانضمام إلى فريق مايتي هاندز</p>
       </header>
 
-      <main className="mx-auto -mt-10 max-w-lg px-4">
+      <main className="relative z-10 mx-auto -mt-8 max-w-lg px-4">
         <div className="rounded-3xl bg-white p-5 shadow-xl shadow-[#260b14]/10">
           {closed || !link ? (
             <div className="grid place-items-center gap-3 py-8 text-center">
