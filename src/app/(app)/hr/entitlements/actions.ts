@@ -3,12 +3,12 @@ import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { entitlements, people } from "@/db/schema";
-import { requireRole } from "@/lib/guard";
+import { requireRole, requireAccess } from "@/lib/guard";
 import { personInCompany, NO_PERSON } from "@/lib/ownership";
 import type { FormState } from "@/components/ActionForm";
 
 export async function addEntitlement(i: { personId: string; item: string; amount?: string; notes?: string }) {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("hr", "w");
   if (!(await personInCompany(s.companyId, i.personId))) return NO_PERSON;
   if (!i.item?.trim()) return { ok: false as const, error: "البند مطلوب" };
   const amount = i.amount ? Number(i.amount) : null;
@@ -17,7 +17,7 @@ export async function addEntitlement(i: { personId: string; item: string; amount
   return { ok: true as const };
 }
 export async function listEntitlements() {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("hr", "r");
   return db.select({ id: entitlements.id, item: entitlements.item, amount: entitlements.amount, notes: entitlements.notes, personName: people.fullName })
     .from(entitlements).innerJoin(people, eq(people.id, entitlements.personId)).where(eq(entitlements.companyId, s.companyId));
 }

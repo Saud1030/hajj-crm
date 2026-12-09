@@ -152,6 +152,21 @@ export const EN: Record<string, string> = {
   "سعودي": "Saudi", "مصري": "Egyptian", "يمني": "Yemeni", "سوداني": "Sudanese", "سوري": "Syrian", "أردني": "Jordanian", "لبناني": "Lebanese", "عراقي": "Iraqi", "فلسطيني": "Palestinian", "مغربي": "Moroccan", "جزائري": "Algerian",
   "تونسي": "Tunisian", "باكستاني": "Pakistani", "هندي": "Indian", "بنغلاديشي": "Bangladeshi", "إندونيسي": "Indonesian", "فلبيني": "Filipino", "نيبالي": "Nepali", "سريلانكي": "Sri Lankan", "أفغاني": "Afghan", "تركي": "Turkish",
   "إثيوبي": "Ethiopian", "إريتري": "Eritrean", "صومالي": "Somali", "كيني": "Kenyan", "أوغندي": "Ugandan", "نيجيري": "Nigerian", "تشادي": "Chadian", "ميانماري": "Myanmarese",
+  "مشرف": "Supervisor",
+  "مراقب (عرض فقط)": "Monitor (view only)",
+  "مالي": "Finance",
+  "موارد بشرية": "Human resources",
+  "مسؤول توظيف": "Recruiter",
+  "عمليات": "Operations",
+  "الأدوار وصلاحياتها": "Roles and permissions",
+  "الشخص المرتبط": "Linked person",
+  "تاريخ الإنشاء": "Created on",
+  "بيانات المستخدم": "User details",
+  "تغيير الدور": "Change role",
+  "تعيين كلمة مرور جديدة": "Set a new password",
+  "إيقاف الحساب": "Suspend account",
+  "تفعيل الحساب": "Activate account",
+  "أنت": "You",
 };
 
 /** Patterns for strings built from dynamic parts. Return null for no match. */

@@ -3,11 +3,11 @@ import { and, eq, asc } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { vehicles } from "@/db/schema";
-import { requireRole } from "@/lib/guard";
+import { requireRole, requireAccess } from "@/lib/guard";
 import type { FormState } from "@/components/ActionForm";
 
 export async function addVehicle(i: { plate: string; kind: string; model?: string; year?: string }) {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("operations", "w");
   const plate = i.plate?.trim().replace(/\s+/g, " ");
   if (!plate) return { ok: false as const, error: "رقم اللوحة مطلوب" };
   if (!i.kind?.trim()) return { ok: false as const, error: "نوع المركبة مطلوب" };
@@ -17,11 +17,11 @@ export async function addVehicle(i: { plate: string; kind: string; model?: strin
   return { ok: true as const };
 }
 export async function listVehicles() {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("operations", "r");
   return db.select().from(vehicles).where(eq(vehicles.companyId, s.companyId)).orderBy(asc(vehicles.plate));
 }
 export async function setMaintenance(id: string, on: boolean) {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("operations", "w");
   const from = on ? "available" : "maintenance";
   await db.update(vehicles).set({ status: on ? "maintenance" : "available" })
     .where(and(eq(vehicles.id, id), eq(vehicles.companyId, s.companyId), eq(vehicles.status, from)));

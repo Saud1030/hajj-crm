@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { fineTypes } from "@/db/schema";
-import { requireRole } from "@/lib/guard";
+import { requireRole, requireAccess } from "@/lib/guard";
 import type { FormState } from "@/components/ActionForm";
 
 export async function addFineType(i: { name: string; defaultAmount?: string }) {
@@ -15,7 +15,7 @@ export async function addFineType(i: { name: string; defaultAmount?: string }) {
   return { ok: true as const };
 }
 export async function listFineTypes() {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("violations", "r");
   return db.select().from(fineTypes).where(eq(fineTypes.companyId, s.companyId)).orderBy(fineTypes.name);
 }
 export async function deleteFineType(id: string) {

@@ -2,12 +2,12 @@
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { lookups } from "@/db/schema";
-import { requireRole } from "@/lib/guard";
+import { requireRole, requireAccess } from "@/lib/guard";
 
 type Kind = "country" | "city" | "nationality" | "expense_category" | "title";
 
 export async function listLookups(kind: Kind) {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("settings", "r");
   return db.select({ id: lookups.id, name: lookups.name }).from(lookups)
     .where(and(eq(lookups.companyId, s.companyId), eq(lookups.kind, kind))).orderBy(lookups.name);
 }

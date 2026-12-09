@@ -3,7 +3,7 @@ import { and, eq, desc } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { applicants, vacancies, partnerCompanies, people } from "@/db/schema";
-import { requireRole } from "@/lib/guard";
+import { requireRole, requireAccess } from "@/lib/guard";
 import { normalizeDigits } from "@/lib/normalize";
 import { ownFileUrl } from "@/lib/files";
 import { todayInRiyadh } from "@/lib/expiry";
@@ -30,7 +30,7 @@ async function getApplicant(companyId: string, id: string) {
 export type ApplicantInput = { fullName: string; phone?: string; kind: Kind; nationalId?: string; nationality?: string; city?: string; profession?: string; notes?: string; vacancyId?: string; photoUrl?: string; idPhotoUrl?: string };
 
 export async function addApplicant(i: ApplicantInput) {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("recruitment", "w");
   if (!i.fullName?.trim()) return err("الاسم مطلوب");
   if (i.vacancyId) {
     const v = await vacancyOk(s.companyId, i.vacancyId);
@@ -46,7 +46,7 @@ export async function addApplicant(i: ApplicantInput) {
   return { ok: true as const };
 }
 export async function updateApplicant(id: string, i: Omit<ApplicantInput, "vacancyId">) {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("recruitment", "w");
   const a = await getApplicant(s.companyId, id);
   if (!a) return err("المتقدم غير موجود");
   if (!i.fullName?.trim()) return err("الاسم مطلوب");
@@ -58,11 +58,11 @@ export async function updateApplicant(id: string, i: Omit<ApplicantInput, "vacan
   return { ok: true as const };
 }
 export async function getApplicantById(id: string) {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("recruitment", "r");
   return getApplicant(s.companyId, id);
 }
 export async function listApplicants() {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("recruitment", "r");
   return db.select({
     id: applicants.id, fullName: applicants.fullName, phone: applicants.phone, kind: applicants.kind, status: applicants.status, personId: applicants.personId,
     nationalId: applicants.nationalId, nationality: applicants.nationality, city: applicants.city, profession: applicants.profession, photoUrl: applicants.photoUrl, idPhotoUrl: applicants.idPhotoUrl, vacancyId: applicants.vacancyId,
@@ -85,21 +85,21 @@ import { inArray } from "drizzle-orm";
 const inArr = (from: Status[]) => inArray(applicants.status, from);
 
 export async function selectForInterview(id: string) {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("recruitment", "w");
   const ok = await move(s.companyId, id, ["new"], "selected");
   if (!ok) return err("لا يمكن اختيار هذا المتقدم للمقابلة");
   revalidatePath("/recruitment");
   return { ok: true as const };
 }
 export async function setApplicantStatus(id: string, status: "accepted" | "rejected") {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("recruitment", "w");
   const ok = await move(s.companyId, id, ["new", "selected", "interviewed"], status);
   revalidatePath("/recruitment");
   return ok ? { ok: true as const } : err("لا يمكن تغيير حالة هذا المتقدم");
 }
 /** Turns an accepted applicant into a person on the chosen employment basis. */
 export async function convertApplicant(id: string, nationalId?: string, employmentType: "permanent" | "temporary" | "contract" = "permanent") {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("recruitment", "w");
   const a = await getApplicant(s.companyId, id);
   if (!a) return err("المتقدم غير موجود");
   if (a.status !== "accepted") return err("يجب قبول المتقدم أولاً");
@@ -113,7 +113,7 @@ export async function convertApplicant(id: string, nationalId?: string, employme
 }
 /** Ends employment: terminated, resigned or contract/work ended. The person file becomes inactive. */
 export async function separate(id: string, kind: "terminated" | "resigned" | "ended", date = todayInRiyadh()) {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("recruitment", "w");
   const a = await getApplicant(s.companyId, id);
   if (!a || a.status !== "hired") return err("الشخص ليس على رأس العمل");
   if (!["terminated", "resigned", "ended"].includes(kind)) return err("نوع الإنهاء غير صحيح");
@@ -124,7 +124,7 @@ export async function separate(id: string, kind: "terminated" | "resigned" | "en
   return { ok: true as const };
 }
 export async function applyToVacancy(applicantId: string, vacancyId: string) {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("recruitment", "w");
   const a = await getApplicant(s.companyId, applicantId);
   if (!a) return err("المتقدم غير موجود");
   const v = await vacancyOk(s.companyId, vacancyId);
@@ -136,7 +136,7 @@ export async function applyToVacancy(applicantId: string, vacancyId: string) {
   return { ok: true as const };
 }
 export async function assignPartner(applicantId: string, partnerCompanyId: string) {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("recruitment", "w");
   const a = await getApplicant(s.companyId, applicantId);
   if (!a || a.status !== "hired") return err("اختر موظفاً على رأس العمل");
   if (!UUID.test(partnerCompanyId)) return err("الشركة غير موجودة");

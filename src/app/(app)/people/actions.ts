@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import ExcelJS from "exceljs";
 import { db } from "@/db";
 import { people } from "@/db/schema";
-import { requireRole } from "@/lib/guard";
+import { requireRole, requireAccess } from "@/lib/guard";
 import { normalizeDigits } from "@/lib/normalize";
 import { ownFileUrl } from "@/lib/files";
 import type { FormState } from "@/components/ActionForm";
@@ -18,7 +18,7 @@ export type Filters = { q?: string; kind?: string; status?: string; city?: strin
 const clean = (v?: string) => (v && v.trim() ? v.trim() : null);
 
 export async function createPerson(input: PersonInput) {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("hr", "w");
   const nationalId = normalizeDigits(input.nationalId ?? "");
   if (!input.fullName?.trim() || !nationalId) return { ok: false as const, error: "الاسم ورقم الهوية مطلوبان" };
   if (input.kind !== "employee" && input.kind !== "guide") return { ok: false as const, error: "النوع غير صحيح" };
@@ -33,7 +33,7 @@ export async function createPerson(input: PersonInput) {
 }
 
 export async function updatePerson(id: string, input: PersonInput) {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("hr", "w");
   const nationalId = normalizeDigits(input.nationalId ?? "");
   if (!input.fullName?.trim() || !nationalId) return { ok: false as const, error: "الاسم ورقم الهوية مطلوبان" };
   const [dup] = await db.select({ id: people.id }).from(people).where(and(eq(people.companyId, s.companyId), eq(people.nationalId, nationalId)));
@@ -53,13 +53,13 @@ export async function deletePerson(id: string) {
 }
 
 export async function getPerson(id: string) {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("hr", "r");
   const [p] = await db.select().from(people).where(and(eq(people.id, id), eq(people.companyId, s.companyId)));
   return p ?? null;
 }
 
 export async function searchPeople(f: Filters = {}) {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("hr", "r");
   const conds = [eq(people.companyId, s.companyId)];
   if (f.q?.trim()) {
     const q = `%${f.q.trim()}%`;

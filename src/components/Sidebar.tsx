@@ -4,6 +4,7 @@ import Image from "next/image";
 import SidebarGroup from "./SidebarGroup";
 import LangToggle from "./LangToggle";
 import { getLang } from "@/lib/i18n/lang";
+import { canSeeHref, type Role } from "@/lib/roles";
 
 const LOGOUT = "#logout";
 export const MENU: { label: string; href?: string; children?: { label: string; href: string }[] }[] = [
@@ -89,7 +90,7 @@ export const MENU: { label: string; href?: string; children?: { label: string; h
   ] },
 ];
 
-export default async function Sidebar({ isAdmin }: { isAdmin: boolean }) {
+export default async function Sidebar({ role }: { role: Role }) {
   const lang = await getLang();
   const item = "block rounded-lg px-4 py-2.5 hover:bg-white/10";
   return (
@@ -100,12 +101,12 @@ export default async function Sidebar({ isAdmin }: { isAdmin: boolean }) {
       {MENU.map((m) =>
         m.children ? (
           <SidebarGroup key={m.label} label={m.label} hrefs={m.children.map((c) => c.href).filter((h) => h !== LOGOUT)}>
-            {m.children.filter((c) => isAdmin || !["/hr/users", "/hr/requests", "/countries"].includes(c.href)).map((c) => c.href === LOGOUT
+            {m.children.filter((c) => canSeeHref(role, c.href)).map((c) => c.href === LOGOUT
               ? <form key={c.href} action={logoutAction}><button className={`${item} w-full text-right text-white/80`}>{c.label}</button></form>
               : <Link key={c.href} href={c.href} className={`${item} text-white/80`}>{c.label}</Link>)}
           </SidebarGroup>
         ) : (
-          (isAdmin || m.href !== "/settings") && <Link key={m.href} href={m.href!} className={item}>{m.label}</Link>
+          canSeeHref(role, m.href!) && <Link key={m.href} href={m.href!} className={item}>{m.label}</Link>
         ),
       )}
       <div className="pt-3"><LangToggle lang={lang} className="text-white/80" /></div>

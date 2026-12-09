@@ -2,12 +2,12 @@
 import { and, eq, gte, desc } from "drizzle-orm";
 import { db } from "@/db";
 import { locations, people } from "@/db/schema";
-import { requireRole } from "@/lib/guard";
+import { requireRole, requireAccess } from "@/lib/guard";
 import { todayInRiyadh } from "@/lib/expiry";
 
 /** Newest GPS ping per person today (Riyadh day), own company only. */
 export async function latestLocations(date = todayInRiyadh()) {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("attendance", "r");
   const since = new Date(`${date}T00:00:00+03:00`);
   const rows = await db.select({ personId: locations.personId, fullName: people.fullName, kind: people.kind, lat: locations.lat, lng: locations.lng, accuracy: locations.accuracy, source: locations.source, recordedAt: locations.recordedAt })
     .from(locations).innerJoin(people, eq(people.id, locations.personId))

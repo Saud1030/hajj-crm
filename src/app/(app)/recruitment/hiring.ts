@@ -3,7 +3,7 @@ import { and, eq, asc, desc, ne } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { applicants, vacancies, interviewQuestions, interviewSlots, interviewAppointments, interviews } from "@/db/schema";
-import { requireRole } from "@/lib/guard";
+import { requireRole, requireAccess } from "@/lib/guard";
 import { todayInRiyadh } from "@/lib/expiry";
 import type { FormState } from "@/components/ActionForm";
 
@@ -14,7 +14,7 @@ const posInt = (v: string | number | undefined, max: number) => { const n = Numb
 
 // ---- Vacancies ----
 export async function addVacancy(i: { title: string; kind: "employee" | "guide"; city?: string; positions?: string | number }) {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("recruitment", "w");
   if (!i.title?.trim()) return err("المسمى الوظيفي مطلوب");
   const positions = posInt(i.positions ?? 1, 9999);
   if (!positions) return err("عدد الوظائف غير صحيح");
@@ -22,7 +22,7 @@ export async function addVacancy(i: { title: string; kind: "employee" | "guide";
   return { ok: true as const };
 }
 export async function listVacancies() {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("recruitment", "r");
   const vs = await db.select().from(vacancies).where(eq(vacancies.companyId, s.companyId)).orderBy(desc(vacancies.createdAt));
   const ap = await db.select({ vacancyId: applicants.vacancyId, status: applicants.status }).from(applicants).where(eq(applicants.companyId, s.companyId));
   return vs.map((v) => {
@@ -32,14 +32,14 @@ export async function listVacancies() {
   });
 }
 export async function setVacancyStatus(id: string, status: "open" | "closed") {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("recruitment", "w");
   if (UUID.test(id)) await db.update(vacancies).set({ status }).where(and(eq(vacancies.id, id), eq(vacancies.companyId, s.companyId)));
   revalidatePath("/recruitment/vacancies");
 }
 
 // ---- Interview questions ----
 export async function addQuestion(question: string) {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("recruitment", "w");
   if (!question?.trim()) return err("نص السؤال مطلوب");
   const [d] = await db.select({ id: interviewQuestions.id }).from(interviewQuestions).where(and(eq(interviewQuestions.companyId, s.companyId), eq(interviewQuestions.question, question.trim())));
   if (d) return err("السؤال موجود مسبقاً");
@@ -47,12 +47,12 @@ export async function addQuestion(question: string) {
   return { ok: true as const };
 }
 export async function listQuestions(onlyActive = false) {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("recruitment", "r");
   const rows = await db.select().from(interviewQuestions).where(eq(interviewQuestions.companyId, s.companyId)).orderBy(asc(interviewQuestions.question));
   return onlyActive ? rows.filter((q) => q.active) : rows;
 }
 export async function toggleQuestion(id: string) {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("recruitment", "w");
   if (!UUID.test(id)) return;
   const [q] = await db.select().from(interviewQuestions).where(and(eq(interviewQuestions.id, id), eq(interviewQuestions.companyId, s.companyId)));
   if (q) await db.update(interviewQuestions).set({ active: !q.active }).where(eq(interviewQuestions.id, id));
@@ -61,7 +61,7 @@ export async function toggleQuestion(id: string) {
 
 // ---- Slots ----
 export async function addSlot(i: { date: string; startTime: string; endTime: string; capacity?: string | number; location?: string }, today = todayInRiyadh()) {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("recruitment", "w");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(i.date ?? "")) return err("التاريخ مطلوب");
   if (i.date < today) return err("لا يمكن إنشاء فتحة في تاريخ سابق");
   if (!TIME.test(i.startTime ?? "") || !TIME.test(i.endTime ?? "")) return err("الوقت غير صحيح");
@@ -72,7 +72,7 @@ export async function addSlot(i: { date: string; startTime: string; endTime: str
   return { ok: true as const };
 }
 export async function listSlots() {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("recruitment", "r");
   const slots = await db.select().from(interviewSlots).where(eq(interviewSlots.companyId, s.companyId)).orderBy(asc(interviewSlots.date), asc(interviewSlots.startTime));
   const booked = await db.select({ slotId: interviewAppointments.slotId }).from(interviewAppointments)
     .where(and(eq(interviewAppointments.companyId, s.companyId), eq(interviewAppointments.status, "scheduled")));
@@ -81,7 +81,7 @@ export async function listSlots() {
 
 // ---- Appointments ----
 export async function bookAppointment(applicantId: string, slotId: string, today = todayInRiyadh()) {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("recruitment", "w");
   if (!UUID.test(applicantId) || !UUID.test(slotId)) return err("بيانات غير صحيحة");
   const [a] = await db.select().from(applicants).where(and(eq(applicants.id, applicantId), eq(applicants.companyId, s.companyId)));
   if (!a) return err("المتقدم غير موجود");
@@ -104,13 +104,13 @@ export async function bookAppointment(applicantId: string, slotId: string, today
   return { ok: true as const };
 }
 export async function cancelAppointment(id: string) {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("recruitment", "w");
   if (UUID.test(id)) await db.update(interviewAppointments).set({ status: "cancelled" })
     .where(and(eq(interviewAppointments.id, id), eq(interviewAppointments.companyId, s.companyId), eq(interviewAppointments.status, "scheduled")));
   revalidatePath("/recruitment/appointments");
 }
 export async function listAppointments() {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("recruitment", "r");
   return db.select({ id: interviewAppointments.id, status: interviewAppointments.status, name: applicants.fullName, date: interviewSlots.date, start: interviewSlots.startTime, end: interviewSlots.endTime, location: interviewSlots.location })
     .from(interviewAppointments).innerJoin(applicants, eq(applicants.id, interviewAppointments.applicantId)).innerJoin(interviewSlots, eq(interviewSlots.id, interviewAppointments.slotId))
     .where(and(eq(interviewAppointments.companyId, s.companyId), ne(interviewAppointments.status, "cancelled"))).orderBy(asc(interviewSlots.date), asc(interviewSlots.startTime));
@@ -118,7 +118,7 @@ export async function listAppointments() {
 
 // ---- Interviews ----
 export async function recordInterview(i: { applicantId: string; result: "pass" | "fail" | "hold"; ratings: Record<string, number>; notes?: Record<string, string>; summary?: string }) {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("recruitment", "w");
   if (!UUID.test(i.applicantId)) return err("المتقدم غير موجود");
   if (!["pass", "fail", "hold"].includes(i.result)) return err("النتيجة مطلوبة");
   const [a] = await db.select().from(applicants).where(and(eq(applicants.id, i.applicantId), eq(applicants.companyId, s.companyId)));
@@ -140,7 +140,7 @@ export async function recordInterview(i: { applicantId: string; result: "pass" |
   return { ok: true as const, score };
 }
 export async function listInterviews() {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("recruitment", "r");
   return db.select({ id: interviews.id, name: applicants.fullName, result: interviews.result, score: interviews.score, notes: interviews.notes, createdAt: interviews.createdAt })
     .from(interviews).innerJoin(applicants, eq(applicants.id, interviews.applicantId)).where(eq(interviews.companyId, s.companyId)).orderBy(desc(interviews.createdAt));
 }

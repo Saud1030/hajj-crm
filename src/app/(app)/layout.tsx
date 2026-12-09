@@ -8,7 +8,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (s.role === "field") redirect("/me");
   return (
     <div className="flex min-h-screen">
-      <Sidebar isAdmin={s.role === "admin"} />
+      <Sidebar role={s.role} />
       <main className="flex-1 min-w-0">{children}</main>
     </div>
   );

@@ -3,7 +3,7 @@ import { and, eq, asc } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { partnerCompanies, offices, departments, teams, teamMembers, people, projects } from "@/db/schema";
-import { requireRole } from "@/lib/guard";
+import { requireRole, requireAccess } from "@/lib/guard";
 import { personInCompany, projectInCompany, NO_PERSON } from "@/lib/ownership";
 import type { FormState } from "@/components/ActionForm";
 
@@ -24,7 +24,7 @@ async function ownedBy(table: typeof offices | typeof departments | typeof teams
 
 // ---- Companies (client / partner companies) ----
 export async function addPartner(i: { name: string; contactName?: string; phone?: string }) {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("operations", "w");
   const name = i.name?.trim();
   if (!name) return err("اسم الشركة مطلوب");
   const [d] = await db.select({ id: partnerCompanies.id }).from(partnerCompanies).where(and(eq(partnerCompanies.companyId, s.companyId), eq(partnerCompanies.name, name)));
@@ -33,13 +33,13 @@ export async function addPartner(i: { name: string; contactName?: string; phone?
   return { ok: true as const };
 }
 export async function listPartners() {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("operations", "r");
   return db.select().from(partnerCompanies).where(eq(partnerCompanies.companyId, s.companyId)).orderBy(asc(partnerCompanies.name));
 }
 
 // ---- Offices ----
 export async function addOffice(i: { name: string; city?: string; address?: string; phone?: string; managerId?: string }) {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("operations", "w");
   const name = i.name?.trim();
   if (!name) return err("اسم المكتب مطلوب");
   if (!(await optionalPerson(s.companyId, i.managerId || undefined))) return NO_PERSON;
@@ -47,14 +47,14 @@ export async function addOffice(i: { name: string; city?: string; address?: stri
   return { ok: true as const };
 }
 export async function listOffices() {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("operations", "r");
   return db.select({ id: offices.id, name: offices.name, city: offices.city, address: offices.address, phone: offices.phone, manager: people.fullName })
     .from(offices).leftJoin(people, eq(people.id, offices.managerPersonId)).where(eq(offices.companyId, s.companyId)).orderBy(asc(offices.name));
 }
 
 // ---- Departments ----
 export async function addDepartment(i: { name: string; officeId?: string; headId?: string }) {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("operations", "w");
   const name = i.name?.trim();
   if (!name) return err("اسم القسم مطلوب");
   if (i.officeId && !(await ownedBy(offices, s.companyId, i.officeId))) return err("المكتب غير موجود");
@@ -65,19 +65,19 @@ export async function addDepartment(i: { name: string; officeId?: string; headId
   return { ok: true as const };
 }
 export async function assignToDepartment(personId: string, departmentId: string) {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("operations", "w");
   if (!(await personInCompany(s.companyId, personId))) return NO_PERSON;
   if (!(await ownedBy(departments, s.companyId, departmentId))) return err("القسم غير موجود");
   await db.update(people).set({ departmentId }).where(and(eq(people.id, personId), eq(people.companyId, s.companyId)));
   return { ok: true as const };
 }
 export async function removeFromDepartment(personId: string) {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("operations", "w");
   await db.update(people).set({ departmentId: null }).where(and(eq(people.id, personId), eq(people.companyId, s.companyId)));
   revalidatePath("/departments");
 }
 export async function listDepartments() {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("operations", "r");
   const deps = await db.select({ id: departments.id, name: departments.name, office: offices.name, head: people.fullName })
     .from(departments).leftJoin(offices, eq(offices.id, departments.officeId)).leftJoin(people, eq(people.id, departments.headPersonId))
     .where(eq(departments.companyId, s.companyId)).orderBy(asc(departments.name));
@@ -87,7 +87,7 @@ export async function listDepartments() {
 
 // ---- Teams ----
 export async function createTeam(i: { name: string; projectId?: string; leaderId?: string }) {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("operations", "w");
   const name = i.name?.trim();
   if (!name) return err("اسم الفريق مطلوب");
   if (i.projectId && !(await projectInCompany(s.companyId, i.projectId))) return err("المشروع غير موجود");
@@ -97,19 +97,19 @@ export async function createTeam(i: { name: string; projectId?: string; leaderId
   return { ok: true as const, id: t.id };
 }
 export async function addTeamMember(teamId: string, personId: string) {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("operations", "w");
   if (!(await ownedBy(teams, s.companyId, teamId))) return err("الفريق غير موجود");
   if (!(await personInCompany(s.companyId, personId))) return NO_PERSON;
   await db.insert(teamMembers).values({ companyId: s.companyId, teamId, personId }).onConflictDoNothing();
   return { ok: true as const };
 }
 export async function removeTeamMember(teamId: string, personId: string) {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("operations", "w");
   await db.delete(teamMembers).where(and(eq(teamMembers.teamId, teamId), eq(teamMembers.personId, personId), eq(teamMembers.companyId, s.companyId)));
   revalidatePath("/teams");
 }
 export async function listTeams() {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("operations", "r");
   const ts = await db.select({ id: teams.id, name: teams.name, leaderId: teams.leaderPersonId, project: projects.name })
     .from(teams).leftJoin(projects, eq(projects.id, teams.projectId)).where(eq(teams.companyId, s.companyId)).orderBy(asc(teams.name));
   const ms = await db.select({ teamId: teamMembers.teamId, id: people.id, name: people.fullName }).from(teamMembers)

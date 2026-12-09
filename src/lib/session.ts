@@ -1,7 +1,8 @@
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 
-export type Role = "admin" | "data_entry" | "field";
+import type { Role } from "./roles";
+export type { Role };
 export type SessionUser = { userId: string; companyId: string; role: Role; name: string };
 
 const COOKIE = "hajj_session";

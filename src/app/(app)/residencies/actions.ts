@@ -3,14 +3,14 @@ import { and, eq, asc, desc, isNull, isNotNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { residencies, people } from "@/db/schema";
-import { requireRole } from "@/lib/guard";
+import { requireRole, requireAccess } from "@/lib/guard";
 import { personInCompany, NO_PERSON } from "@/lib/ownership";
 import { normalizeDigits } from "@/lib/normalize";
 import { expiryStatus, todayInRiyadh } from "@/lib/expiry";
 import type { FormState } from "@/components/ActionForm";
 
 export async function addResidency(i: { personId: string; number: string; expiryDate: string; docUrl?: string }) {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("residencies", "w");
   if (!(await personInCompany(s.companyId, i.personId))) return NO_PERSON;
   const number = normalizeDigits(i.number ?? "");
   if (!number || !/^\d{4}-\d{2}-\d{2}$/.test(i.expiryDate ?? "")) return { ok: false as const, error: "رقم الإقامة وتاريخ الانتهاء مطلوبان" };
@@ -18,7 +18,7 @@ export async function addResidency(i: { personId: string; number: string; expiry
   return { ok: true as const };
 }
 export async function listResidencies(today = todayInRiyadh()) {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("residencies", "r");
   const rows = await db.select({ id: residencies.id, number: residencies.number, expiryDate: residencies.expiryDate, docUrl: residencies.docUrl, personName: people.fullName })
     .from(residencies).innerJoin(people, eq(people.id, residencies.personId))
     .where(eq(residencies.companyId, s.companyId)).orderBy(asc(residencies.expiryDate));
@@ -39,7 +39,7 @@ export async function addResidencyAction(_p: FormState, fd: FormData): Promise<F
 }
 
 export async function restrictResidency(id: string, reason: string, date = todayInRiyadh()) {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("residencies", "w");
   if (!reason?.trim()) return { ok: false as const, error: "سبب التقييد مطلوب" };
   const [r] = await db.select({ id: residencies.id }).from(residencies).where(and(eq(residencies.id, id), eq(residencies.companyId, s.companyId)));
   if (!r) return { ok: false as const, error: "الإقامة غير موجودة" };
@@ -47,18 +47,18 @@ export async function restrictResidency(id: string, reason: string, date = today
   return { ok: true as const };
 }
 export async function liftRestriction(id: string) {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("residencies", "w");
   await db.update(residencies).set({ restrictedAt: null, restrictionReason: null }).where(and(eq(residencies.id, id), eq(residencies.companyId, s.companyId)));
   revalidatePath("/residencies/restricted");
 }
 export async function listRestricted() {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("residencies", "r");
   return db.select({ id: residencies.id, number: residencies.number, restrictedAt: residencies.restrictedAt, reason: residencies.restrictionReason, personName: people.fullName })
     .from(residencies).innerJoin(people, eq(people.id, residencies.personId))
     .where(and(eq(residencies.companyId, s.companyId), isNotNull(residencies.restrictedAt))).orderBy(desc(residencies.restrictedAt));
 }
 export async function listUnrestricted() {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("residencies", "r");
   return db.select({ id: residencies.id, number: residencies.number, personName: people.fullName })
     .from(residencies).innerJoin(people, eq(people.id, residencies.personId))
     .where(and(eq(residencies.companyId, s.companyId), isNull(residencies.restrictedAt)));

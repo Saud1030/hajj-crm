@@ -1,3 +1,4 @@
+import type { Role } from "@/lib/roles";
 import { pgTable, uuid, text, date, timestamp, numeric, uniqueIndex, boolean, jsonb, integer } from "drizzle-orm/pg-core";
 
 const id = () => uuid("id").primaryKey().defaultRandom();
@@ -11,7 +12,7 @@ export const users = pgTable("users", {
   email: text("email").notNull().unique(),
   passwordHash: text("password_hash").notNull(),
   name: text("name").notNull(),
-  role: text("role").$type<"admin" | "data_entry" | "field">().notNull(),
+  role: text("role").$type<Role>().notNull(),
   personId: uuid("person_id"),
   active: boolean("active").notNull().default(true),
   createdAt: createdAt(),

@@ -3,12 +3,12 @@ import { and, eq, desc } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { attendance, people, projects } from "@/db/schema";
-import { requireRole } from "@/lib/guard";
+import { requireRole, requireAccess } from "@/lib/guard";
 import { personInCompany, projectInCompany, NO_PERSON } from "@/lib/ownership";
 import type { FormState } from "@/components/ActionForm";
 
 export async function recordAttendance(i: { personId: string; projectId?: string; workDate: string; checkIn: string; checkOut?: string; location?: string }) {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("attendance", "w");
   if (!(await personInCompany(s.companyId, i.personId))) return NO_PERSON;
   if (i.projectId && !(await projectInCompany(s.companyId, i.projectId))) return { ok: false as const, error: "المشروع غير موجود" };
   const inT = new Date(i.checkIn); const outT = i.checkOut ? new Date(i.checkOut) : null;
@@ -18,7 +18,7 @@ export async function recordAttendance(i: { personId: string; projectId?: string
   return { ok: true as const };
 }
 export async function listAttendance(f: { date?: string; projectId?: string } = {}) {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("attendance", "r");
   const conds = [eq(attendance.companyId, s.companyId)];
   if (f.date) conds.push(eq(attendance.workDate, f.date));
   if (f.projectId) conds.push(eq(attendance.projectId, f.projectId));
@@ -35,7 +35,7 @@ export async function recordAttendanceAction(_p: FormState, fd: FormData): Promi
 
 /** Active people with no attendance record on the given day (default: today in Riyadh). */
 export async function listAbsent(date: string) {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("attendance", "r");
   const [all, present] = await Promise.all([
     db.select({ id: people.id, fullName: people.fullName, kind: people.kind, phone: people.phone }).from(people).where(and(eq(people.companyId, s.companyId), eq(people.status, "active"))),
     db.select({ personId: attendance.personId }).from(attendance).where(and(eq(attendance.companyId, s.companyId), eq(attendance.workDate, date))),

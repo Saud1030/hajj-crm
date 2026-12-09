@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { and, eq, isNull, desc } from "drizzle-orm";
 import { db } from "@/db";
 import { people, locations, attendance } from "@/db/schema";
-import { requireRole } from "./guard";
+import { requireAccess, requireRole } from "./guard";
 import { personInCompany } from "./ownership";
 import { todayInRiyadh } from "./expiry";
 
@@ -11,7 +11,7 @@ type Source = "checkin" | "checkout" | "live";
 
 /** Admin/data_entry creates (or replaces) the person's private tracking link token. */
 export async function generateTrackToken(personId: string) {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("attendance", "w");
   if (!(await personInCompany(s.companyId, personId))) throw new Error("الشخص غير موجود");
   const token = randomBytes(24).toString("base64url");
   await db.update(people).set({ trackToken: token }).where(and(eq(people.id, personId), eq(people.companyId, s.companyId)));

@@ -3,12 +3,12 @@ import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { projects, projectAssignments, people, partnerCompanies } from "@/db/schema";
-import { requireRole } from "@/lib/guard";
+import { requireRole, requireAccess } from "@/lib/guard";
 import { personInCompany, projectInCompany, NO_PERSON } from "@/lib/ownership";
 import type { FormState } from "@/components/ActionForm";
 
 export async function createProject(i: { name: string; startDate?: string; endDate?: string; partnerCompanyId?: string }) {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("operations", "w");
   if (!i.name?.trim()) return { ok: false as const, error: "اسم المشروع مطلوب" };
   if (i.startDate && i.endDate && i.endDate < i.startDate) return { ok: false as const, error: "تاريخ النهاية قبل البداية" };
   if (i.partnerCompanyId) {
@@ -19,24 +19,24 @@ export async function createProject(i: { name: string; startDate?: string; endDa
   return { ok: true as const, id: p.id };
 }
 export async function listProjects() {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("operations", "r");
   return db.select({ id: projects.id, name: projects.name, startDate: projects.startDate, endDate: projects.endDate, status: projects.status, partnerName: partnerCompanies.name })
     .from(projects).leftJoin(partnerCompanies, eq(partnerCompanies.id, projects.partnerCompanyId)).where(eq(projects.companyId, s.companyId));
 }
 export async function assignPerson(projectId: string, personId: string) {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("operations", "w");
   if (!(await projectInCompany(s.companyId, projectId))) return { ok: false as const, error: "المشروع غير موجود" };
   if (!(await personInCompany(s.companyId, personId))) return NO_PERSON;
   await db.insert(projectAssignments).values({ companyId: s.companyId, projectId, personId }).onConflictDoNothing();
   return { ok: true as const };
 }
 export async function unassignPerson(projectId: string, personId: string) {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("operations", "w");
   await db.delete(projectAssignments).where(and(eq(projectAssignments.projectId, projectId), eq(projectAssignments.personId, personId), eq(projectAssignments.companyId, s.companyId)));
   revalidatePath(`/projects/${projectId}`);
 }
 export async function listAssigned(projectId: string) {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("operations", "r");
   return db.select({ id: people.id, fullName: people.fullName, kind: people.kind }).from(projectAssignments)
     .innerJoin(people, eq(people.id, projectAssignments.personId))
     .where(and(eq(projectAssignments.projectId, projectId), eq(projectAssignments.companyId, s.companyId)));

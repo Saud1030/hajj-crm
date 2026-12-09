@@ -3,7 +3,7 @@ import { and, eq, desc } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { messages, people } from "@/db/schema";
-import { requireRole } from "@/lib/guard";
+import { requireRole, requireAccess } from "@/lib/guard";
 import { personInCompany, NO_PERSON } from "@/lib/ownership";
 import { toWhatsappNumber } from "@/lib/phone";
 import type { FormState } from "@/components/ActionForm";
@@ -11,7 +11,7 @@ import type { FormState } from "@/components/ActionForm";
 type Audience = "all" | "employee" | "guide" | "person";
 
 export async function sendMessage(i: { audience: Audience; personId?: string; body: string }) {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("messages", "w");
   if (!i.body?.trim()) return { ok: false as const, error: "نص الرسالة مطلوب" };
   let ids: string[];
   if (i.audience === "person") {
@@ -29,12 +29,12 @@ export async function sendMessage(i: { audience: Audience; personId?: string; bo
   return { ok: true as const, id: m.id, count: ids.length };
 }
 export async function listMessages() {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("messages", "r");
   return db.select().from(messages).where(eq(messages.companyId, s.companyId)).orderBy(desc(messages.createdAt));
 }
 /** Message with its recipients and ready WhatsApp links (recipients without a usable phone get link: null). */
 export async function getMessage(id: string) {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("messages", "r");
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   const [m] = await db.select().from(messages).where(and(eq(messages.id, id), eq(messages.companyId, s.companyId)));
   if (!m) return null;

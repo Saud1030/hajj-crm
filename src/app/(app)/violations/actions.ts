@@ -3,12 +3,12 @@ import { and, eq, desc } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { violations, people, fineTypes } from "@/db/schema";
-import { requireRole } from "@/lib/guard";
+import { requireRole, requireAccess } from "@/lib/guard";
 import { personInCompany, NO_PERSON } from "@/lib/ownership";
 import type { FormState } from "@/components/ActionForm";
 
 export async function addViolation(i: { personId: string; date: string; description: string; penaltyAmount?: string; fineTypeId?: string }) {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("violations", "w");
   if (!(await personInCompany(s.companyId, i.personId))) return NO_PERSON;
   let amt = i.penaltyAmount ? Number(i.penaltyAmount) : 0;
   if (i.fineTypeId) {
@@ -27,7 +27,7 @@ export async function deleteViolation(id: string) {
   revalidatePath("/violations");
 }
 export async function listViolations() {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("violations", "r");
   return db.select({ id: violations.id, date: violations.date, description: violations.description, penaltyAmount: violations.penaltyAmount, personName: people.fullName, fineTypeName: fineTypes.name })
     .from(violations).innerJoin(people, eq(people.id, violations.personId)).leftJoin(fineTypes, eq(fineTypes.id, violations.fineTypeId)).where(eq(violations.companyId, s.companyId)).orderBy(desc(violations.date));
 }

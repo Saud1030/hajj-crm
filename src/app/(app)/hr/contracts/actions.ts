@@ -3,12 +3,12 @@ import { eq, desc } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { contracts, people } from "@/db/schema";
-import { requireRole } from "@/lib/guard";
+import { requireRole, requireAccess } from "@/lib/guard";
 import { personInCompany, NO_PERSON } from "@/lib/ownership";
 import type { FormState } from "@/components/ActionForm";
 
 export async function addContract(i: { personId: string; startDate: string; endDate: string; salary?: string; docUrl?: string }) {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("hr", "w");
   if (!(await personInCompany(s.companyId, i.personId))) return NO_PERSON;
   if (!i.startDate || !i.endDate || i.endDate < i.startDate) return { ok: false as const, error: "تاريخ النهاية يجب أن يكون بعد البداية" };
   const salary = i.salary ? Number(i.salary) : null;
@@ -17,7 +17,7 @@ export async function addContract(i: { personId: string; startDate: string; endD
   return { ok: true as const };
 }
 export async function listContracts() {
-  const s = await requireRole("admin", "data_entry");
+  const s = await requireAccess("hr", "r");
   return db.select({ id: contracts.id, startDate: contracts.startDate, endDate: contracts.endDate, salary: contracts.salary, docUrl: contracts.docUrl, personName: people.fullName })
     .from(contracts).innerJoin(people, eq(people.id, contracts.personId)).where(eq(contracts.companyId, s.companyId)).orderBy(desc(contracts.startDate));
 }

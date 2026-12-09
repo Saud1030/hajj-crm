@@ -2,13 +2,14 @@ import { Page, Card, Field } from "@/components/ui";
 import ActionForm from "@/components/ActionForm";
 import { getSession } from "@/lib/session";
 import { changePasswordAction } from "../hr/users/actions";
+import { ROLE_LABEL } from "@/lib/roles";
 import { logoutAction } from "@/app/login/actions";
 
 export default async function Account() {
   const s = await getSession();
   return (
     <Page title="تغيير كلمة المرور">
-      <Card title="بياناتي"><p>{s?.name} — {s?.role === "admin" ? "مدير" : "مدخل بيانات"}</p></Card>
+      <Card title="بياناتي"><p>{s?.name} — {s ? ROLE_LABEL[s.role] : ""}</p></Card>
       <Card title="تغيير كلمة المرور">
         <ActionForm action={changePasswordAction}>
           <Field label="الحالية" name="old" type="password" required />
