@@ -181,6 +181,9 @@ export const EN: Record<string, string> = {
   "فتح ملف المرشح": "Open candidate file",
   "ملف الموظف": "Employee file",
   "الكل (السارية)": "All (valid)",
+  "مسح البطاقة للحضور": "Scan card for attendance",
+  "تسجيل الحضور بمسح البطاقة": "Attendance by card scan",
+  "تسجيل حضور / انصراف": "Check in / out",
 };
 
 /** Patterns for strings built from dynamic parts. Return null for no match. */

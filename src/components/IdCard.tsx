@@ -1,6 +1,6 @@
 import Image from "next/image";
 
-export type CardData = { id: string; fullName: string; kind: "employee" | "guide"; profession: string | null; no: string; valid: boolean };
+export type CardData = { id: string; fullName: string; kind: "employee" | "guide"; profession: string | null; no: string; valid: boolean; project?: string | null; department?: string | null; vehicle?: string | null };
 
 /** The printable ID card. `qr` is an inline SVG string made on the server. */
 export default function IdCard({ c, qr, domId }: { c: CardData; qr: string; domId?: string }) {
@@ -21,6 +21,13 @@ export default function IdCard({ c, qr, domId }: { c: CardData; qr: string; domI
           <span className={`mt-1 w-fit rounded-full px-3 py-0.5 text-xs font-semibold ${c.valid ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-800"}`}>{c.valid ? "سارية" : "غير سارية"}</span>
         </div>
       </div>
+      {(c.project || c.department || c.vehicle) && (
+        <dl className="mx-5 mb-4 grid gap-1 rounded-xl bg-[#fff7ec] px-4 py-3 text-xs">
+          {c.project && <div className="flex justify-between gap-2"><dt className="text-gray-500">المشروع</dt><dd className="font-semibold text-[#260b14]">{c.project}</dd></div>}
+          {c.department && <div className="flex justify-between gap-2"><dt className="text-gray-500">القسم</dt><dd className="font-semibold text-[#260b14]">{c.department}</dd></div>}
+          {c.vehicle && <div className="flex justify-between gap-2"><dt className="text-gray-500">المركبة</dt><dd className="font-semibold text-[#260b14]">{c.vehicle}</dd></div>}
+        </dl>
+      )}
       <footer className="flex items-center justify-between border-t border-dashed px-5 py-4">
         <p className="max-w-[10rem] text-xs text-gray-500">امسح الرمز للتحقق من صحة البطاقة<br />mhryd.com</p>
         <div className="h-[84px] w-[84px] [&>svg]:h-full [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: qr }} />
