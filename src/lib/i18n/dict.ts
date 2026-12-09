@@ -173,6 +173,14 @@ export const EN: Record<string, string> = {
   "رقم البطاقة:": "Card no.:",
   "امسح الرمز للتحقق من صحة البطاقة": "Scan the code to verify this card",
   "عرض بطاقتك": "View your card",
+  "حفظ كصورة": "Save as image",
+  "مشاركة واتساب": "Share on WhatsApp",
+  "نسخ الرابط": "Copy link",
+  "طباعة البطاقات": "Print cards",
+  "بيانات للموظفين فقط": "Staff-only details",
+  "فتح ملف المرشح": "Open candidate file",
+  "ملف الموظف": "Employee file",
+  "الكل (السارية)": "All (valid)",
 };
 
 /** Patterns for strings built from dynamic parts. Return null for no match. */

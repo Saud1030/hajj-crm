@@ -15,6 +15,7 @@ export const MENU: { label: string; href?: string; children?: { label: string; h
     { label: "بحث", href: "/recruitment" },
     { label: "تسجيل المرشح", href: "/recruitment/register" },
     { label: "رابط التسجيل", href: "/recruitment/link" },
+    { label: "طباعة البطاقات", href: "/recruitment/cards" },
     { label: "تم اكتمال الملف الشخصي", href: "/recruitment/view/profile-complete" },
     { label: "الملف الشخصي غير مكتمل", href: "/recruitment/view/profile-incomplete" },
     { label: "تم إنشاء الملف الشخصي", href: "/recruitment/view/profile-created" },
