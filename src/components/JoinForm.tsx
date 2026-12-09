@@ -1,5 +1,6 @@
 "use client";
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import type { FormState } from "./ActionForm";
 
 /** Mobile-first public registration form shell with a full-width submit button. */
@@ -7,11 +8,14 @@ export default function JoinForm({ action, children, submitLabel }: {
   action: (prev: FormState, fd: FormData) => Promise<FormState>; children: React.ReactNode; submitLabel: string;
 }) {
   const [state, formAction, pending] = useActionState(action, null);
+  const router = useRouter();
+  useEffect(() => { if (state?.ok && state.cardId) router.push(`/card/${state.cardId}?new=1`); }, [state, router]);
   if (state?.ok) return (
     <div className="grid place-items-center gap-3 py-10 text-center">
       <span className="grid h-20 w-20 place-items-center rounded-full bg-emerald-100 text-4xl" aria-hidden>✅</span>
       <h2 className="text-xl font-semibold text-[#260b14]">تم استلام بياناتك</h2>
       <p className="max-w-xs text-sm text-gray-600">شكراً لك، سيتواصل معك فريق مايتي هاندز قريباً.</p>
+      {state.cardId && <a href={`/card/${state.cardId}?new=1`} className="rounded-2xl bg-[#fc950a] px-6 py-3 font-semibold text-[#260b14]">عرض بطاقتك</a>}
     </div>
   );
   return (

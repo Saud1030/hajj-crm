@@ -51,14 +51,16 @@ export async function registerViaLink(token: string, i: JoinInput) {
     .returning({ id: registrationLinks.id });
   if (!claimed) return err("اكتمل العدد، التسجيل مغلق");
 
+  let cardId = "";
   try {
-    await db.insert(applicants).values({
+    const [row] = await db.insert(applicants).values({
       companyId: link.companyId, fullName, kind: i.kind === "guide" ? "guide" : "employee",
       phone, nationalId, nationality: blank(i.nationality), profession: blank(i.profession), notes: "سجّل عبر رابط التسجيل", photoUrl, idPhotoUrl,
-    });
+    }).returning({ id: applicants.id });
+    cardId = row.id;
   } catch {
     await db.update(registrationLinks).set({ used: sql`${registrationLinks.used} - 1` }).where(eq(registrationLinks.id, link.id));
     return err("تعذّر التسجيل، حاول مرة أخرى");
   }
-  return { ok: true as const };
+  return { ok: true as const, cardId };
 }

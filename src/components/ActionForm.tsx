@@ -1,7 +1,7 @@
 "use client";
 import { useActionState, useRef, useEffect } from "react";
 
-export type FormState = { ok: boolean; error?: string } | null;
+export type FormState = { ok: boolean; error?: string; cardId?: string } | null;
 
 export default function ActionForm({
   action, children, submitLabel = "حفظ", resetOnSuccess = true, className = "", successMessage = "تم الحفظ",

@@ -167,6 +167,12 @@ export const EN: Record<string, string> = {
   "إيقاف الحساب": "Suspend account",
   "تفعيل الحساب": "Activate account",
   "أنت": "You",
+  "بطاقة تعريف": "ID card",
+  "موسم الحج": "Hajj season",
+  "غير سارية": "Not valid",
+  "رقم البطاقة:": "Card no.:",
+  "امسح الرمز للتحقق من صحة البطاقة": "Scan the code to verify this card",
+  "عرض بطاقتك": "View your card",
 };
 
 /** Patterns for strings built from dynamic parts. Return null for no match. */

@@ -90,3 +90,21 @@ describe("capacity-limited registration link", () => {
     expect((await registerViaLink(rb.token, person(30, b))).ok).toBe(true);
   });
 });
+
+import { getCard, cardNo } from "./card";
+describe("auto-issued card", () => {
+  it("registration returns a card id; public card data has no ID number or phone and goes invalid when ended", async () => {
+    setSessionOverride(s(a));
+    const r = await createLink(1); if (!r.ok) throw new Error();
+    const reg = await registerViaLink(r.token, { ...person(70), fullName: "صاحب بطاقة", profession: "مرشد" });
+    if (!reg.ok) throw new Error(reg.error);
+    const c = await getCard(reg.cardId);
+    expect(c).toMatchObject({ fullName: "صاحب بطاقة", kind: "employee", profession: "مرشد", valid: true, no: cardNo(reg.cardId) });
+    expect(Object.keys(c!)).not.toContain("nationalId");
+    expect(Object.keys(c!)).not.toContain("phone");
+    expect(c!.no).toMatch(/^MH-[0-9A-F]{8}$/);
+    await db.update(applicants).set({ status: "terminated" }).where(eq(applicants.id, reg.cardId));
+    expect((await getCard(reg.cardId))!.valid).toBe(false);
+  });
+  it("rejects malformed ids", async () => { expect(await getCard("nope")).toBeNull(); });
+});
