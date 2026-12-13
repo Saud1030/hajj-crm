@@ -43,7 +43,7 @@ export function canAccess(role: Role, module: Module, mode: Mode): boolean {
 
 /** Which sidebar links a role may see (by href prefix). */
 const HREF_MODULE: [string, Module][] = [
-  ["/recruitment", "recruitment"], ["/people", "hr"], ["/hr/", "hr"], ["/attendance", "attendance"], ["/violations", "violations"],
+  ["/recruitment", "recruitment"], ["/people", "hr"], ["/evaluations", "hr"], ["/hr/", "hr"], ["/attendance", "attendance"], ["/violations", "violations"],
   ["/expenses", "finance"], ["/uniforms", "uniforms"], ["/residencies", "residencies"], ["/tasks", "tasks"], ["/messages", "messages"],
   ["/vehicles", "operations"], ["/handovers", "operations"], ["/projects", "operations"], ["/companies", "operations"], ["/offices", "operations"],
   ["/departments", "operations"], ["/teams", "operations"], ["/settings", "settings"],

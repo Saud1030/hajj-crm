@@ -3,11 +3,14 @@ import ActionForm from "@/components/ActionForm";
 import { todayInRiyadh, taskPhase, taskSpanDays } from "@/lib/expiry";
 import { listTasks, dueTasks, listAssignees, createTaskAction, completeTaskForm, deleteTaskForm, deleteDoneTasksForm } from "./actions";
 
-export default async function Tasks() {
-  const [rows, due, assignees] = await Promise.all([listTasks(), dueTasks(), listAssignees()]);
+export default async function Tasks({ searchParams }: { searchParams: Promise<{ f?: string }> }) {
+  const { f } = await searchParams;
+  const [all, due, assignees] = await Promise.all([listTasks(), dueTasks(), listAssignees()]);
+  const rows = f === "open" ? all.filter((t) => t.status === "open") : all;
   const today = todayInRiyadh();
   return (
-    <Page title="إدارة المهام">
+    <Page title={f === "open" ? "المهام المفتوحة" : "إدارة المهام"}>
+      {f === "open" && <a href="/tasks" className="text-sm text-[#3b4a7a] underline">عرض كل المهام</a>}
       {due.length > 0 && <div className="rounded-xl bg-amber-50 border border-amber-200 p-4 text-amber-900">تذكير: {due.length} مهمة حان موعد تذكيرها — {due.map((t) => t.title).join("، ")}</div>}
       <Card title="مهمة جديدة">
         <ActionForm action={createTaskAction}>
@@ -19,7 +22,7 @@ export default async function Tasks() {
           <Field label="الوصف" name="description" />
         </ActionForm>
       </Card>
-      {rows.some((t) => t.status === "done") && (
+      {all.some((t) => t.status === "done") && (
         <form action={deleteDoneTasksForm}><button className="rounded-lg border border-red-300 px-3 py-1.5 text-sm text-red-700">حذف كل المهام المنجزة</button></form>
       )}
       <Table head={["المهمة", "الوصف", "المسؤول", "من", "إلى", "المدة (أيام)", "المتبقي", "التذكير", "الحالة"]} rows={rows.map((t) => {

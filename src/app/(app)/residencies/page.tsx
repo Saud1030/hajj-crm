@@ -7,10 +7,13 @@ import { listResidencies, addResidencyAction } from "./actions";
 const tone = { valid: "green", expiring: "amber", expired: "red" } as const;
 const label = { valid: "سارية", expiring: "قاربت على الانتهاء", expired: "منتهية" } as const;
 
-export default async function Residencies() {
-  const rows = await listResidencies();
+export default async function Residencies({ searchParams }: { searchParams: Promise<{ f?: string }> }) {
+  const { f } = await searchParams;
+  const all = await listResidencies();
+  const rows = f === "expiring" || f === "expired" ? all.filter((r) => r.status === f) : all;
   return (
-    <Page title="الإقامات والجهات الحكومية">
+    <Page title={f === "expiring" ? "إقامات قاربت على الانتهاء" : f === "expired" ? "إقامات منتهية" : "الإقامات والجهات الحكومية"}>
+      {(f === "expiring" || f === "expired") && <a href="/residencies" className="text-sm text-[#3b4a7a] underline">عرض كل الإقامات</a>}
       <Card title="إضافة إقامة">
         <ActionForm action={addResidencyAction}>
           <PersonSelect />

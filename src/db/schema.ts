@@ -321,3 +321,18 @@ export const accountRequests = pgTable("account_requests", {
   status: text("status").$type<"pending" | "approved" | "rejected">().notNull().default("pending"),
   createdAt: createdAt(),
 });
+
+/** Performance rating of a person by management (each score 1-5; overall is their average). */
+export const evaluations = pgTable("evaluations", {
+  id: id(), companyId: companyId(),
+  personId: uuid("person_id").notNull(),
+  evaluatorUserId: uuid("evaluator_user_id").notNull(),
+  evaluatorName: text("evaluator_name").notNull(),
+  date: date("date").notNull(),
+  commitment: integer("commitment").notNull(),
+  performance: integer("performance").notNull(),
+  teamwork: integer("teamwork").notNull(),
+  behavior: integer("behavior").notNull(),
+  notes: text("notes"),
+  createdAt: createdAt(),
+});
