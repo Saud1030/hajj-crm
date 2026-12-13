@@ -4,7 +4,7 @@ export type StageRow = {
 };
 
 /** A profile is complete once the data needed to create the employee file is present. */
-export const profileComplete = (a: StageRow) => !!(a.fullName?.trim() && a.phone && a.nationalId && a.nationality && a.city);
+export const profileComplete = (a: StageRow) => !!(a.fullName?.trim() && a.phone && a.nationalId && a.nationality);
 
 export const STATUS_LABEL: Record<string, string> = {
   new: "جديد", selected: "مختار للمقابلة", interviewed: "تمت المقابلة", accepted: "مقبول", rejected: "مرفوض",
