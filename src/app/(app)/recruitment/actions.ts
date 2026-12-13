@@ -52,7 +52,7 @@ export async function updateApplicant(id: string, i: Omit<ApplicantInput, "vacan
   if (!i.fullName?.trim()) return err("الاسم مطلوب");
   await db.update(applicants).set({
     fullName: i.fullName.trim(), kind: i.kind === "guide" ? "guide" : "employee", phone: i.phone ? normalizeDigits(i.phone) || null : null,
-    nationalId: i.nationalId ? normalizeDigits(i.nationalId) || null : null, nationality: blank(i.nationality), city: blank(i.city), profession: blank(i.profession), birthDate: blank(i.birthDate), idExpiry: blank(i.idExpiry), notes: blank(i.notes),
+    nationalId: i.nationalId ? normalizeDigits(i.nationalId) || null : null, nationality: blank(i.nationality), profession: blank(i.profession), birthDate: blank(i.birthDate), idExpiry: blank(i.idExpiry), notes: blank(i.notes),
     photoUrl: ownFileUrl(s.companyId, i.photoUrl), idPhotoUrl: ownFileUrl(s.companyId, i.idPhotoUrl),
   }).where(eq(applicants.id, id));
   return { ok: true as const };
