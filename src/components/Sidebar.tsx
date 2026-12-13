@@ -38,7 +38,7 @@ export const MENU: { label: string; href?: string; children?: { label: string; h
     { label: "مقابلة مع مرشح", href: "/recruitment/interview" },
   ] },
   { label: "الموارد البشرية", children: [
-    { label: "الموظفون والمرشدون", href: "/people" },
+    { label: "الموظفون", href: "/people" },
     { label: "تقييم الموظفين", href: "/evaluations" },
     { label: "التسميات", href: "/hr/titles" },
     { label: "إدارة الاتفاق", href: "/hr/contracts" },
