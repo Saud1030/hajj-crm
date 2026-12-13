@@ -12,11 +12,12 @@ export default async function Projects() {
         <ActionForm action={createProjectAction}>
           <Field label="الاسم" name="name" required />
           <SelectField label="الشركة" name="partnerCompanyId" options={[{ value: "", label: "—" }, ...partners.map((c) => ({ value: c.id, label: c.name }))]} />
+          <Field label="مبلغ المشروع (ريال)" name="amount" type="number" placeholder="0.00" />
           <Field label="البداية" name="startDate" type="date" />
           <Field label="النهاية" name="endDate" type="date" />
         </ActionForm>
       </Card>
-      <Table head={["المشروع", "الشركة", "البداية", "النهاية"]} rows={rows.map((p) => [<Link key="l" href={`/projects/${p.id}`} className="text-[#3b4a7a] underline">{p.name}</Link>, p.partnerName ?? "—", p.startDate ?? "—", p.endDate ?? "—"])} />
+      <Table head={["المشروع", "الشركة", "المبلغ", "البداية", "النهاية"]} rows={rows.map((p) => [<Link key="l" href={`/projects/${p.id}`} className="text-[#3b4a7a] underline">{p.name}</Link>, p.partnerName ?? "—", p.amount ? Number(p.amount).toLocaleString("en-US") + " ر.س" : "—", p.startDate ?? "—", p.endDate ?? "—"])} />
     </Page>
   );
 }

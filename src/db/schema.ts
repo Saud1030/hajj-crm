@@ -153,6 +153,7 @@ export const projects = pgTable("projects", {
   endDate: date("end_date"),
   status: text("status").$type<"active" | "done">().notNull().default("active"),
   partnerCompanyId: uuid("partner_company_id"),
+  amount: numeric("amount", { precision: 14, scale: 2 }),
 });
 
 export const projectAssignments = pgTable("project_assignments", {

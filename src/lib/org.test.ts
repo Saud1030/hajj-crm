@@ -21,7 +21,9 @@ describe("organization", () => {
     expect((await addPartner({ name: "شركة الحج" })).ok).toBe(true);
     expect((await addPartner({ name: "شركة الحج" })).ok).toBe(false);
     const [c] = await listPartners();
-    expect((await createProject({ name: "P", partnerCompanyId: c.id })).ok).toBe(true);
+    expect((await createProject({ name: "P", partnerCompanyId: c.id, amount: "1500.5" })).ok).toBe(true);
+    expect((await createProject({ name: "Bad", amount: "-5" })).ok).toBe(false);
+    expect((await listProjects()).find((x) => x.name === "P")?.amount).toBe("1500.50");
     expect((await listProjects())[0].partnerName).toBe("شركة الحج");
     expect((await createProject({ name: "Q", partnerCompanyId: "00000000-0000-0000-0000-0000000000aa" })).ok).toBe(false);
     setSessionOverride(s(b));
