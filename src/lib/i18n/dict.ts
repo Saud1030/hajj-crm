@@ -6,7 +6,7 @@ export const EN: Record<string, string> = {
   "سؤال في مقابلة": "Interview question", "موعد للمقابلة": "Interview slot", "فتحات موعد المقابلة": "Interview slots", "مقابلة مع مرشح": "Candidate interview",
   "الموارد البشرية": "Human resources", "الموظفون والمرشدون": "Employees & guides", "التسميات": "Labels", "إدارة الاتفاق": "Agreements", "إدارة المستخدمين": "Users",
   "طلبات الحسابات": "Account requests", "حالة طوارئ": "Emergency", "حقوق التعيين": "Entitlements", "الحضور والموقع": "Attendance & location",
-  "مراقبة الحضور": "Attendance", "الغائبون اليوم": "Absent today", "بقع اليوم": "Today's spots", "مراقبة الموقع": "Location tracking",
+  "مراقبة الحضور": "Attendance", "الغائبون اليوم": "Absent today", "خريطة اليوم": "Today's map", "مراقبة الموقع": "Location tracking",
   "المخالفات والجزاءات": "Violations & penalties", "أنواع الغرامات": "Penalty types", "إدارة الغرامات": "Penalties", "المصروفات": "Expenses",
   "أنواع النفقات": "Expense types", "إدارة النفقات": "Expenses", "الزي الرسمي": "Uniform", "إدارة الزي الرسمي": "Uniform management", "تقرير موحد": "Uniform report",
   "تقرير مكتب موحد": "Uniform office report", "الإقامات والجهات الحكومية": "Iqamas & government", "الإقامات": "Iqamas", "إقامة مقيدة من قبل الحكومة": "Government-restricted iqama",
