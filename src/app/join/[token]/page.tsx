@@ -1,4 +1,3 @@
-import Image from "next/image";
 import { JField, Step } from "@/components/join-ui";
 import LangToggle from "@/components/LangToggle";
 import { getLang } from "@/lib/i18n/lang";
@@ -26,9 +25,6 @@ export default async function JoinPage({ params }: { params: Promise<{ token: st
       <header className="relative overflow-hidden bg-[#260b14] px-5 pb-14 pt-5 text-center text-white" style={{ backgroundImage: PATTERN }}>
         <div className="absolute inset-x-0 bottom-0 h-1 bg-gradient-to-l from-transparent via-[#fc950a] to-transparent" />
         <div className="mx-auto flex max-w-lg justify-end"><LangToggle lang={lang} className="bg-white/10 text-white" /></div>
-        <div className="mx-auto mt-1 w-fit rounded-2xl bg-white px-4 py-2 shadow-lg">
-          <Image src="/logo.png" alt="مايتي هاندز" width={60} height={52} className="h-auto w-14" priority />
-        </div>
         <h1 className="mt-4 text-2xl font-semibold">أهلاً بك في موسم الحج</h1>
         <p className="mt-1 text-sm text-white/75">سجّل بياناتك للانضمام إلى فريق مايتي هاندز</p>
       </header>
@@ -47,6 +43,9 @@ export default async function JoinPage({ params }: { params: Promise<{ token: st
                 <JField label="الاسم الكامل" name="fullName" required />
                 <JField label="رقم الهوية" name="nationalId" required inputMode="numeric" />
                 <JField label="الجنسية" name="nationality" />
+                <JField label="المهنة" name="profession" />
+                <JField label="تاريخ الميلاد" name="birthDate" type="date" />
+                <JField label="تاريخ انتهاء الهوية" name="idExpiry" type="date" />
               </Step>
               <Step n={3} title="بياناتك">
                 <JField label="رقم الجوال" name="phone" required type="tel" inputMode="tel" />

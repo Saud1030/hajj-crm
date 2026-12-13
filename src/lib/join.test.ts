@@ -108,3 +108,14 @@ describe("auto-issued card", () => {
   });
   it("rejects malformed ids", async () => { expect(await getCard("nope")).toBeNull(); });
 });
+
+import { parseMrz, mergeIdText } from "./idscan";
+describe("MRZ dates", () => {
+  it("reads birth and expiry from the machine-readable line", () => {
+    const m = parseMrz("I<SAU1234567890<<<<<<<<<<<<<<<\n8505123M3207152SAU<<<<<<<<<<<6\nALI<<AHMED<<<<<<<<<<<<<<<<<<<<");
+    expect(m.birthDate).toBe("1985-05-12");
+    expect(m.idExpiry).toBe("2032-07-15");
+    expect(mergeIdText([{ eng: "8505123M3207152SAU", ara: "" }]).birthDate).toBe("1985-05-12");
+  });
+  it("ignores impossible dates", () => { expect(parseMrz("8513993M3207152SAU").birthDate).toBeNull(); });
+});

@@ -206,6 +206,8 @@ export const EN: Record<string, string> = {
   "بدون مشروع": "No project",
   "غير مسند لأي مشروع": "Not assigned to any project",
   "بدون شركة": "No company",
+  "تاريخ الميلاد": "Date of birth",
+  "تاريخ انتهاء الهوية": "ID expiry date",
 };
 
 /** Patterns for strings built from dynamic parts. Return null for no match. */

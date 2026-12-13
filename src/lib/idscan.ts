@@ -36,7 +36,7 @@ const NAT: Record<string, string> = {
 };
 
 /** Reads the machine-readable zone (back of ID/iqama): Latin name and nationality code. */
-export function parseMrz(text: string): { nameLatin: string | null; nationality: string | null } {
+export function parseMrz(text: string): { nameLatin: string | null; nationality: string | null; birthDate: string | null; idExpiry: string | null } {
   const lines = text.toUpperCase().split(/\r?\n/).map((l) => l.replace(/\s/g, "")).filter(Boolean);
   let nameLatin: string | null = null;
   const nameLine = lines.find((l) => /^[A-Z<]{8,}$/.test(l) && l.includes("<<") && !l.startsWith("I<") && !l.startsWith("ID"));
@@ -50,7 +50,20 @@ export function parseMrz(text: string): { nameLatin: string | null; nationality:
     const m = l.match(/\d{6}\d[MF<]\d{6}\d([A-Z]{3})/) ?? l.match(/[MF<]\d{6,7}([A-Z]{3})/);
     if (m && NAT[m[1]]) { nationality = NAT[m[1]]; break; }
   }
-  return { nameLatin, nationality };
+  let birthDate: string | null = null, idExpiry: string | null = null;
+  for (const l of lines) {
+    const m = l.match(/(\d{6})\d[MF<](\d{6})\d[A-Z]{3}/);
+    if (!m) continue;
+    const yy2 = new Date().getFullYear() % 100;
+    const d = (s: string, born: boolean) => {
+      const yy = +s.slice(0, 2), mm = +s.slice(2, 4), dd = +s.slice(4, 6);
+      if (mm < 1 || mm > 12 || dd < 1 || dd > 31) return null;
+      const yyyy = born ? (yy > yy2 ? 1900 + yy : 2000 + yy) : 2000 + yy;
+      return `${yyyy}-${String(mm).padStart(2, "0")}-${String(dd).padStart(2, "0")}`;
+    };
+    birthDate = d(m[1], true); idExpiry = d(m[2], false); break;
+  }
+  return { nameLatin, nationality, birthDate, idExpiry };
 }
 
 const AR_LABEL = /(المملكة|العربية|السعودية|وزارة|الداخلية|بطاقة|هوية|الهوية|إقامة|اقامة|مقيم|رقم|الجنسية|الميلاد|الانتهاء|تاريخ|المهنة|صاحب|العمل|الديانة|الجنس|ذكر|أنثى|الاسم|الإصدار|هجري|ميلادي|وطنية|الأحوال|المدنية)/;
@@ -136,7 +149,7 @@ export function guessNationality(texts: { eng: string; ara: string }[], resident
   return null;
 }
 
-export type IdFields = { fullName?: string; nameIsLatin?: boolean; nationalId?: string; nationality?: string; profession?: string };
+export type IdFields = { fullName?: string; nameIsLatin?: boolean; nationalId?: string; nationality?: string; profession?: string; birthDate?: string; idExpiry?: string };
 
 /** Merges the text read from one or more card images into form fields. */
 export function mergeIdText(texts: { eng: string; ara: string }[]): IdFields {
@@ -146,6 +159,8 @@ export function mergeIdText(texts: { eng: string; ara: string }[]): IdFields {
     out.nationalId ??= extractId(t.eng) ?? extractId(t.ara) ?? undefined;
     const m = parseMrz(t.eng);
     latin ??= m.nameLatin;
+    if (m.birthDate) out.birthDate ??= m.birthDate;
+    if (m.idExpiry) out.idExpiry ??= m.idExpiry;
     const nat = pickLabelled(t.ara, /الجنسية/, 2);
     if (nat) out.nationality ??= snapTo(nat, NATIONALITIES) ?? nat;
     const prof = pickLabelled(t.ara, /المهنة/, 3);

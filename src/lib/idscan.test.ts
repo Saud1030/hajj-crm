@@ -20,7 +20,7 @@ describe("ID card reading", () => {
   });
   it("reads the MRZ name and nationality", () => {
     const mrz = `IDSAU1234567890<<<<<<<<<<<<<<<\n9001019M2501015SAU<<<<<<<<<<<6\nALQAHTANI<<MOHAMMED<ABDULLAH<<<<`;
-    expect(parseMrz(mrz)).toEqual({ nameLatin: "MOHAMMED ABDULLAH ALQAHTANI", nationality: "سعودي" });
+    expect(parseMrz(mrz)).toEqual({ nameLatin: "MOHAMMED ABDULLAH ALQAHTANI", nationality: "سعودي", birthDate: "1990-01-01", idExpiry: "2025-01-01" });
   });
   it("picks the Arabic name from the front of the card", () => {
     expect(pickArabicName("المملكة العربية السعودية\nبطاقة الهوية الوطنية\nالاسم: محمد عبدالله القحطاني\nالجنسية سعودي")).toBe("محمد عبدالله القحطاني");

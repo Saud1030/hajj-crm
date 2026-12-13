@@ -5,9 +5,10 @@ import { normalizeDigits } from "./normalize";
 import { ownFileUrl } from "./files";
 
 const err = (error: string) => ({ ok: false as const, error });
+const isoDate = (v?: string) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v.trim()) && !Number.isNaN(Date.parse(v.trim())) ? v.trim() : null);
 const blank = (v?: string) => (v && v.trim() ? v.trim() : null);
 
-export type JoinInput = { fullName: string; phone: string; kind: "employee" | "guide"; nationalId: string; nationality?: string; profession?: string; photoUrl?: string; idPhotoUrl?: string };
+export type JoinInput = { fullName: string; phone: string; kind: "employee" | "guide"; nationalId: string; nationality?: string; profession?: string; birthDate?: string; idExpiry?: string; photoUrl?: string; idPhotoUrl?: string };
 
 export async function linkByToken(token: string) {
   if (!/^[\w-]{8,64}$/.test(token)) return null;
@@ -55,7 +56,7 @@ export async function registerViaLink(token: string, i: JoinInput) {
   try {
     const [row] = await db.insert(applicants).values({
       companyId: link.companyId, fullName, kind: i.kind === "guide" ? "guide" : "employee",
-      phone, nationalId, nationality: blank(i.nationality), profession: blank(i.profession), notes: "سجّل عبر رابط التسجيل", photoUrl, idPhotoUrl,
+      phone, nationalId, nationality: blank(i.nationality), profession: blank(i.profession), birthDate: isoDate(i.birthDate), idExpiry: isoDate(i.idExpiry), notes: "سجّل عبر رابط التسجيل", photoUrl, idPhotoUrl,
     }).returning({ id: applicants.id });
     cardId = row.id;
   } catch {
