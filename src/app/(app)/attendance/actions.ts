@@ -2,7 +2,7 @@
 import { and, eq, desc } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
-import { attendance, people, projects } from "@/db/schema";
+import { attendance, people, projects, projectAssignments, partnerCompanies } from "@/db/schema";
 import { requireRole, requireAccess } from "@/lib/guard";
 import { personInCompany, projectInCompany, NO_PERSON } from "@/lib/ownership";
 import type { FormState } from "@/components/ActionForm";
@@ -42,6 +42,31 @@ export async function listAbsent(date: string) {
   ]);
   const here = new Set(present.map((r) => r.personId));
   return all.filter((p) => !here.has(p.id));
+}
+
+export type AbsentGroup = { company: string; projects: { project: string; people: { id: string; fullName: string; kind: "employee" | "guide"; phone: string | null }[] }[] };
+/** Absent people grouped company -> project. A person on several projects appears under each; people with no project go under "بدون مشروع". */
+export async function listAbsentGrouped(date: string): Promise<{ groups: AbsentGroup[]; total: number }> {
+  const s = await requireAccess("attendance", "r");
+  const absent = await listAbsent(date);
+  const rows = await db.select({ personId: projectAssignments.personId, project: projects.name, company: partnerCompanies.name })
+    .from(projectAssignments).innerJoin(projects, eq(projects.id, projectAssignments.projectId))
+    .leftJoin(partnerCompanies, eq(partnerCompanies.id, projects.partnerCompanyId))
+    .where(and(eq(projectAssignments.companyId, s.companyId), eq(projects.status, "active")));
+  const byPerson = new Map<string, { project: string; company: string }[]>();
+  for (const r of rows) byPerson.set(r.personId, [...(byPerson.get(r.personId) ?? []), { project: r.project, company: r.company ?? "بدون شركة" }]);
+  const m = new Map<string, Map<string, AbsentGroup["projects"][number]["people"]>>();
+  const put = (c: string, pr: string, p: AbsentGroup["projects"][number]["people"][number]) => {
+    const cm = m.get(c) ?? new Map(); m.set(c, cm); cm.set(pr, [...(cm.get(pr) ?? []), p]);
+  };
+  for (const p of absent) {
+    const a = byPerson.get(p.id);
+    if (a?.length) a.forEach((x) => put(x.company, x.project, p)); else put("بدون مشروع", "غير مسند لأي مشروع", p);
+  }
+  const NONE = "بدون مشروع";
+  const groups = [...m].map(([company, pm]) => ({ company, projects: [...pm].map(([project, ppl]) => ({ project, people: ppl })).sort((a, b) => a.project.localeCompare(b.project, "ar")) }))
+    .sort((a, b) => (a.company === NONE ? 1 : b.company === NONE ? -1 : a.company.localeCompare(b.company, "ar")));
+  return { groups, total: absent.length };
 }
 
 /** Headcount present per location (falls back to project name, then "غير محدد"). */

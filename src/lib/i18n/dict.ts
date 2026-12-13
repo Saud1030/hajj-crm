@@ -202,6 +202,10 @@ export const EN: Record<string, string> = {
   "المهام المفتوحة": "Open tasks",
   "عرض كل المهام": "Show all tasks",
   "عرض كل الإقامات": "Show all residencies",
+  "ما فيه غائبين اليوم 🎉": "No absentees today 🎉",
+  "بدون مشروع": "No project",
+  "غير مسند لأي مشروع": "Not assigned to any project",
+  "بدون شركة": "No company",
 };
 
 /** Patterns for strings built from dynamic parts. Return null for no match. */
