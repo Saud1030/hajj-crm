@@ -3,7 +3,7 @@ import { makeTestDb, seedCompany } from "./testdb";
 import { setSessionOverride } from "./session";
 import { searchPeople } from "@/app/(app)/people/actions";
 import { addPartner, listPartners } from "@/app/(app)/org/actions";
-import { addApplicant, listApplicants, updateApplicant, selectForInterview, setApplicantStatus, convertApplicant, separate, applyToVacancy, assignPartner } from "@/app/(app)/recruitment/actions";
+import { addApplicant, listApplicants, updateApplicant, getApplicantById, selectForInterview, setApplicantStatus, convertApplicant, separate, applyToVacancy, assignPartner } from "@/app/(app)/recruitment/actions";
 import { addVacancy, listVacancies, setVacancyStatus, addQuestion, listQuestions, addSlot, listSlots, bookAppointment, cancelAppointment, listAppointments, recordInterview, listInterviews } from "@/app/(app)/recruitment/hiring";
 import { VIEWS, profileComplete } from "./recruitment";
 
@@ -138,5 +138,16 @@ describe("company assignment", () => {
     expect((await find("بلا هوية")).partnerName).toBe("شركة العميل");
     setSessionOverride(s(b));
     expect((await assignPartner(t.id, c.id)).ok).toBe(false);
+  });
+  it("editing without a type keeps the existing type and stores the job title", async () => {
+    setSessionOverride(s(a));
+    await addApplicant({ fullName: "مرشد قديم", kind: "guide", phone: "0502222222" });
+    const g = await find("مرشد قديم");
+    expect((await updateApplicant(g.id, { fullName: "مرشد قديم", phone: "0502222222", title: "مشرف ميدان" })).ok).toBe(true);
+    const g2 = await find("مرشد قديم");
+    expect(g2.kind).toBe("guide");
+    expect((await getApplicantById(g.id))?.title).toBe("مشرف ميدان");
+    await addApplicant({ fullName: "جديد بدون نوع", phone: "0503333333" });
+    expect((await find("جديد بدون نوع")).kind).toBe("employee");
   });
 });

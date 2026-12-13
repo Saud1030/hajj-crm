@@ -53,6 +53,7 @@ export const applicants = pgTable("applicants", {
   nationality: text("nationality"),
   city: text("city"),
   profession: text("profession"),
+  title: text("title"),
   birthDate: date("birth_date"),
   idExpiry: date("id_expiry"),
   notes: text("notes"),
