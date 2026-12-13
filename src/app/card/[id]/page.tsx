@@ -8,6 +8,9 @@ import IdCard from "@/components/IdCard";
 import PunchButton from "@/components/PunchButton";
 import { canAccess } from "@/lib/roles";
 import CardActions from "@/components/CardActions";
+import InterviewBox from "@/components/InterviewBox";
+import { getMyInterview } from "@/lib/selfbook";
+import { selfBookAction } from "./actions";
 
 export const metadata = { title: "بطاقة التعريف - مايتي هاندز", robots: { index: false } };
 export default async function CardPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ new?: string }> }) {
@@ -17,6 +20,7 @@ export default async function CardPage({ params, searchParams }: { params: Promi
   const url = `${await originFromHeaders()}/card/${id}`;
   const [qr, s] = await Promise.all([qrSvg(url), getSession()]);
   const staff = s && s.role !== "field" ? await getCardStaffInfo(id, s.companyId) : null;
+  const iv = c.valid && !c.personId ? await getMyInterview(id) : null;
   const isNew = (await searchParams).new === "1";
   const Row = ({ k, v }: { k: string; v: React.ReactNode }) => <div className="flex justify-between gap-3 border-b py-1.5 text-sm last:border-0"><span className="text-gray-500">{k}</span><span className="font-medium">{v || "—"}</span></div>;
   return (
@@ -25,6 +29,7 @@ export default async function CardPage({ params, searchParams }: { params: Promi
         {isNew && <p className="rounded-2xl bg-emerald-50 px-4 py-3 text-center text-sm text-emerald-800 print:hidden">تم استلام بياناتك وإصدار بطاقتك. احفظها كصورة أو شاركها على واتساب.</p>}
         <div className="shadow-xl print:shadow-none rounded-3xl"><IdCard c={c} qr={qr} domId="card-face" /></div>
         <CardActions targetId="card-face" url={url} fileName={`بطاقة-${c.no}`} />
+        {iv && (iv.appointment || iv.canChange) && <InterviewBox data={iv} action={selfBookAction.bind(null, id)} />}
         {staff && (
           <section className="grid gap-1 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-[#3b4a7a]/20 print:hidden">
             <h2 className="mb-1 font-semibold text-[#3b4a7a]">بيانات للموظفين فقط</h2>

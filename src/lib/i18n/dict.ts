@@ -208,6 +208,14 @@ export const EN: Record<string, string> = {
   "بدون شركة": "No company",
   "تاريخ الميلاد": "Date of birth",
   "تاريخ انتهاء الهوية": "ID expiry date",
+  "موعد المقابلة": "Interview appointment",
+  "تغيير الموعد": "Change appointment",
+  "احجز موعداً": "Book a slot",
+  "تأكيد التغيير": "Confirm change",
+  "تأكيد الحجز": "Confirm booking",
+  "الموعد الجديد": "New slot",
+  "آخر 4 أرقام من جوالك (للتأكد)": "Last 4 digits of your phone (to verify)",
+  "ما فيه مواعيد متاحة حالياً.": "No slots available right now.",
 };
 
 /** Patterns for strings built from dynamic parts. Return null for no match. */
