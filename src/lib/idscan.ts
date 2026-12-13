@@ -164,7 +164,7 @@ export function mergeIdText(texts: { eng: string; ara: string }[]): IdFields {
     const nat = pickLabelled(t.ara, /الجنسية/, 2);
     if (nat) out.nationality ??= snapTo(nat, NATIONALITIES) ?? nat;
     const prof = pickLabelled(t.ara, /المهنة/, 3);
-    if (prof) out.profession ??= snapTo(prof, PROFESSIONS) ?? prof;
+    if (prof && prof.replace(/\s/g, "").length >= 3) out.profession ??= snapTo(prof, PROFESSIONS) ?? prof;
     const ar = pickArabicName(t.ara);
     if (ar && !out.fullName) out.fullName = ar;
   }
