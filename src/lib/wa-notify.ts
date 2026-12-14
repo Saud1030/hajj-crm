@@ -2,7 +2,7 @@ import { and, asc, eq, desc, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { applicants, interviewAppointments, interviewQuestions, interviewSlots, settings, whatsappLog, partnerCompanies, projectAssignments } from "@/db/schema";
 import { fmt12 } from "./time12";
-import { sendAcceptMessage, watiAcceptConfigured } from "./wati";
+import { sendAcceptMessage, sendSessionText, watiAcceptConfigured } from "./wati";
 import { WA_DEFAULTS, WA_EVENTS, fillTemplate, withQuestions, sendCloud, type WaEvent } from "./whatsapp";
 
 export type WaMode = "auto" | "manual";
@@ -40,6 +40,15 @@ export async function sendNow(companyId: string, applicantId: string, event: WaE
     const v = event === "selected" && watiAcceptConfigured() ? await varsFor(companyId, applicantId) : null;
     const r = v ? await sendAcceptMessage(m.phone, v.vars.name, v.vars.link) : await sendCloud(m.phone, m.body);
     await db.insert(whatsappLog).values({ companyId, applicantId, phone: m.phone, event, body: m.body, mode: "auto", status: r.ok ? "sent" : "failed", error: r.ok ? null : r.error });
+    // The approved Wati template cannot hold a changing question list, so the questions follow as their own message.
+    if (v && r.ok) {
+      const qs = await interviewQuestionTexts(companyId);
+      if (qs.length) {
+        const text = withQuestions("", "selected", qs).trim();
+        const q = await sendSessionText(m.phone, text);
+        await db.insert(whatsappLog).values({ companyId, applicantId, phone: m.phone, event, body: text, mode: "auto", status: q.ok ? "sent" : "failed", error: q.ok ? null : q.error });
+      }
+    }
     return r;
   } catch { return { ok: false as const, error: "حدث خطأ أثناء الإرسال" }; }
 }

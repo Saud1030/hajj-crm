@@ -39,3 +39,16 @@ export async function sendAcceptMessage(phone: string | null | undefined, name: 
     return r.ok && j?.result !== false && j?.result !== "error" ? { ok: true } : { ok: false, error: "رفض Wati الإرسال" };
   } catch { return { ok: false, error: "تعذّر الاتصال بـ Wati" }; }
 }
+
+/** Plain follow-up text through Wati (works while the 24h chat window is open, e.g. right after the candidate replies). */
+export async function sendSessionText(phone: string | null | undefined, text: string, env: Env = process.env, fetchImpl: typeof fetch = fetch): Promise<{ ok: true } | { ok: false; error: string }> {
+  const to = toWhatsappNumber(phone);
+  if (!env.WATI_API_ENDPOINT || !env.WATI_API_TOKEN || !to) return { ok: false, error: "تعذّر الإرسال: تأكد من رقم الجوال وربط Wati" };
+  try {
+    const r = await fetchImpl(`${env.WATI_API_ENDPOINT.replace(/\/$/, "")}/api/v1/sendSessionMessage/${to}?messageText=${encodeURIComponent(text)}`, {
+      method: "POST", headers: { Authorization: `Bearer ${env.WATI_API_TOKEN.replace(/^Bearer\s+/i, "")}` },
+    });
+    const j = r.ok ? await r.json().catch(() => null) : null;
+    return r.ok && j?.result !== false && j?.result !== "error" ? { ok: true } : { ok: false, error: "رفض Wati إرسال الأسئلة (نافذة المحادثة مغلقة)" };
+  } catch { return { ok: false, error: "تعذّر الاتصال بـ Wati" }; }
+}
