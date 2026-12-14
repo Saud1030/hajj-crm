@@ -2,7 +2,7 @@
 import { and, eq, asc, desc, isNull, isNotNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
-import { residencies, people } from "@/db/schema";
+import { residencies, people, applicants } from "@/db/schema";
 import { requireRole, requireAccess } from "@/lib/guard";
 import { personInCompany, NO_PERSON } from "@/lib/ownership";
 import { normalizeDigits } from "@/lib/normalize";
@@ -67,4 +67,19 @@ export async function restrictResidencyAction(_p: FormState, fd: FormData): Prom
   const r = await restrictResidency(String(fd.get("residencyId")), String(fd.get("reason")));
   if (r.ok) revalidatePath("/residencies/restricted");
   return r;
+}
+
+/** People with the ID data used to pre-fill the residency form (ID number, ID expiry from the hiring record, ID photo). */
+export async function listPeopleForResidency() {
+  const s = await requireAccess("residencies", "w");
+  const rows = await db.select({ id: people.id, name: people.fullName, nationalId: people.nationalId, idPhotoUrl: people.idPhotoUrl, appExpiry: applicants.idExpiry, createdAt: people.createdAt })
+    .from(people).leftJoin(applicants, and(eq(applicants.personId, people.id), eq(applicants.companyId, s.companyId)))
+    .where(eq(people.companyId, s.companyId)).orderBy(desc(people.createdAt));
+  const out = new Map<string, { id: string; name: string; nationalId: string; idExpiry: string | null; idPhotoUrl: string | null }>();
+  for (const r of rows) {
+    const cur = out.get(r.id);
+    if (!cur) out.set(r.id, { id: r.id, name: r.name, nationalId: r.nationalId, idExpiry: r.appExpiry, idPhotoUrl: r.idPhotoUrl });
+    else if (!cur.idExpiry && r.appExpiry) cur.idExpiry = r.appExpiry;
+  }
+  return [...out.values()];
 }
