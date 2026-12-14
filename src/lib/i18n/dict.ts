@@ -249,6 +249,12 @@ export const EN: Record<string, string> = {
   "هذه الأسئلة تُرسل للمتقدم مع رسالة المقابلة، وتظهر في نموذج التقييم.": "These questions are sent to the applicant with the interview message and appear in the evaluation form.",
   "أسئلة المقابلة:": "Interview questions:",
   "صورة واضحة للوجه، تُقصّ تلقائياً 4×4": "Clear face photo, auto-cropped to 4×4",
+  "تحديد الكل": "Select all",
+  "حذف المحدد": "Delete selected",
+  "حذف المحدد نهائياً؟ لا يمكن التراجع.": "Delete the selected permanently? This cannot be undone.",
+  "حذف الموظفين المحددين نهائياً مع كل بياناتهم (حضور، إقامات، عقود...)؟ لا يمكن التراجع.": "Permanently delete the selected employees with all their data (attendance, residencies, contracts...)? This cannot be undone.",
+  "حدد شخصاً واحداً على الأقل": "Select at least one person",
+  "تحديد": "Select",
 };
 
 /** Patterns for strings built from dynamic parts. Return null for no match. */

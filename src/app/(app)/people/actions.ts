@@ -1,9 +1,9 @@
 "use server";
-import { and, eq, ilike, or, desc } from "drizzle-orm";
+import { and, eq, ilike, or, desc, inArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import ExcelJS from "exceljs";
 import { db } from "@/db";
-import { people } from "@/db/schema";
+import { people, applicants, expenses, residencies, contracts, entitlements, emergencies, projectAssignments, attendance, violations, uniforms, communications, locations, handovers, teamMembers, evaluations } from "@/db/schema";
 import { requireRole, requireAccess } from "@/lib/guard";
 import { normalizeDigits } from "@/lib/normalize";
 import { ownFileUrl } from "@/lib/files";
@@ -46,11 +46,30 @@ export async function updatePerson(id: string, input: PersonInput) {
   return { ok: true as const };
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** Deletes people of the admin's company together with everything that hangs off them, so no orphan rows are left. */
+async function removePeople(companyId: string, ids: string[]) {
+  const mine = (await db.select({ id: people.id }).from(people).where(and(eq(people.companyId, companyId), inArray(people.id, ids)))).map((r) => r.id);
+  if (!mine.length) return 0;
+  const owned = [residencies, contracts, entitlements, emergencies, projectAssignments, attendance, violations, uniforms, communications, locations, handovers, teamMembers, evaluations] as const;
+  for (const t of owned) await db.delete(t).where(and(eq(t.companyId, companyId), inArray(t.personId, mine)));
+  await db.update(applicants).set({ personId: null }).where(and(eq(applicants.companyId, companyId), inArray(applicants.personId, mine)));
+  await db.update(expenses).set({ personId: null }).where(and(eq(expenses.companyId, companyId), inArray(expenses.personId, mine)));
+  await db.delete(people).where(and(eq(people.companyId, companyId), inArray(people.id, mine)));
+  return mine.length;
+}
 export async function deletePerson(id: string) {
   const s = await requireRole("admin");
-  await db.delete(people).where(and(eq(people.id, id), eq(people.companyId, s.companyId)));
+  if (UUID_RE.test(id)) await removePeople(s.companyId, [id]);
   revalidatePath("/people");
 }
+export async function deletePeople(ids: string[]) {
+  const s = await requireRole("admin");
+  const n = await removePeople(s.companyId, (ids ?? []).filter((i) => UUID_RE.test(i)));
+  revalidatePath("/people");
+  return n;
+}
+export async function deleteSelectedPeopleForm(fd: FormData) { await deletePeople(fd.getAll("ids").map(String)); }
 
 export async function getPerson(id: string) {
   const s = await requireAccess("hr", "r");
