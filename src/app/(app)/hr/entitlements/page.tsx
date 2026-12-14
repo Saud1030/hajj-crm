@@ -1,4 +1,5 @@
 import { Page, Card, Field, Table } from "@/components/ui";
+import DeleteButton from "@/components/DeleteButton";
 import ActionForm from "@/components/ActionForm";
 import PersonSelect from "@/components/PersonSelect";
 import { listEntitlements, addEntitlementAction } from "./actions";
@@ -15,7 +16,7 @@ export default async function Entitlements() {
           <Field label="ملاحظات" name="notes" />
         </ActionForm>
       </Card>
-      <Table head={["الاسم", "البند", "المبلغ", "ملاحظات"]} rows={rows.map((r) => [r.personName, r.item, r.amount ?? "—", r.notes ?? "—"])} />
+      <Table head={["الاسم", "البند", "المبلغ", "ملاحظات", ""]} rows={rows.map((r) => [r.personName, r.item, r.amount ?? "—", r.notes ?? "—", <DeleteButton key="del" kind="entitlement" id={r.id} />])} />
     </Page>
   );
 }

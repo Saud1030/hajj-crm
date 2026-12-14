@@ -1,4 +1,5 @@
 import { Page, Card, Field, SelectField, Table, Badge } from "@/components/ui";
+import DeleteButton from "@/components/DeleteButton";
 import ActionForm from "@/components/ActionForm";
 import PersonSelect from "@/components/PersonSelect";
 import { listHandovers, vehiclesByStatus, deliverAction, receiveAction } from "./actions";
@@ -23,9 +24,9 @@ export default async function Handovers() {
           <Field label="ملاحظات (حالة المركبة)" name="notes" />
         </ActionForm>
       </Card>
-      <Table head={["التاريخ", "العملية", "الشخص", "المركبة / الصنف", "ملاحظات"]} rows={rows.map((h) => [h.date,
+      <Table head={["التاريخ", "العملية", "الشخص", "المركبة / الصنف", "ملاحظات", ""]} rows={rows.map((h) => [h.date,
         h.kind === "delivery" ? <Badge key="k" tone="amber">تسليم</Badge> : <Badge key="k" tone="green">استلام</Badge>,
-        h.personName, h.plate ? `${h.plate} - ${h.vehicleKind}` : h.itemName ?? "—", h.notes ?? "—"])} />
+        h.personName, h.plate ? `${h.plate} - ${h.vehicleKind}` : h.itemName ?? "—", h.notes ?? "—", <DeleteButton key="del" kind="handover" id={h.id} />])} />
     </Page>
   );
 }

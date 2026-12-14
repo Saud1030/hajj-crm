@@ -1,4 +1,5 @@
 import Link from "next/link";
+import DeleteButton from "@/components/DeleteButton";
 import { Table, Badge, Field, SelectField } from "@/components/ui";
 import Thumb from "@/components/Thumb";
 import ActionForm from "@/components/ActionForm";
@@ -71,13 +72,14 @@ function Wa({ a, wa }: { a: Row; wa?: WaInfo }) {
 
 export default function ApplicantTable({ rows, wa }: { rows: Row[]; wa?: WaInfo }) {
   return (
-    <Table compact head={["الصورة", "الهوية", "الاسم", "الجوال", "الجنسية", "المهنة", "النوع", "الشركة / المشروع", "الملف", "الحالة", "إجراء", "واتساب"]} rows={rows.map((a) => [
+    <Table compact head={["الصورة", "الهوية", "الاسم", "الجوال", "الجنسية", "المهنة", "النوع", "الشركة / المشروع", "الملف", "الحالة", "إجراء", "واتساب", ""]} rows={rows.map((a) => [
       <Thumb key="ph" small url={a.photoUrl} alt="الصورة الشخصية" />, <Thumb key="id" small url={a.idPhotoUrl} alt="صورة الهوية" />,
       <Link key="n" href={`/recruitment/applicant/${a.id}`} className={link}>{a.fullName}</Link>,
       a.phone ?? "—", a.nationality ?? "—", a.profession ?? "—", a.kind === "guide" ? "مرشد" : "موظف", a.partnerName || a.projectName ? <span key="pp" className="whitespace-nowrap">{a.partnerName ?? "—"} / {a.projectName ?? "—"}</span> : "—",
       a.personId ? <Badge key="p" tone="green">تم إنشاؤه</Badge> : missingFields(a).length === 0 ? <Badge key="p" tone="green">مكتمل</Badge> : <span key="p" className="text-xs text-amber-700">ناقص: {missingFields(a).join("، ")}</span>,
       <Badge key="s" tone={tone(a.status)}>{statusLabel(a.status, a.kind)}{a.status === "hired" && a.employmentType ? ` - ${EMPLOYMENT_LABEL[a.employmentType]}` : ""}</Badge>,
       <Actions key="x" a={a} />, <Wa key="w" a={a} wa={wa} />,
+      <DeleteButton key="del" kind="applicant" id={a.id} confirmText="حذف المتقدم نهائياً مع مواعيده ومقابلاته ورسائله؟ لا يمكن التراجع." />,
     ])} />
   );
 }

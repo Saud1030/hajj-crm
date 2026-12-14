@@ -255,6 +255,9 @@ export const EN: Record<string, string> = {
   "حذف الموظفين المحددين نهائياً مع كل بياناتهم (حضور، إقامات، عقود...)؟ لا يمكن التراجع.": "Permanently delete the selected employees with all their data (attendance, residencies, contracts...)? This cannot be undone.",
   "حدد شخصاً واحداً على الأقل": "Select at least one person",
   "تحديد": "Select",
+  "حذف نهائي؟ لا يمكن التراجع.": "Delete permanently? This cannot be undone.",
+  "حذف المشروع نهائياً؟ تُحذف تعييناته ويُفك ارتباطه بالمتقدمين والمصروفات.": "Delete the project permanently? Its assignments are removed and it is unlinked from applicants and expenses.",
+  "حذف المتقدم نهائياً مع مواعيده ومقابلاته ورسائله؟ لا يمكن التراجع.": "Delete the applicant permanently with their appointments, interviews and messages? This cannot be undone.",
 };
 
 /** Patterns for strings built from dynamic parts. Return null for no match. */

@@ -1,4 +1,5 @@
 import { Page, Card, Table, Badge } from "@/components/ui";
+import DeleteButton from "@/components/DeleteButton";
 import ActionForm from "@/components/ActionForm";
 import ResidencyFields from "@/components/ResidencyFields";
 import { listResidencies, addResidencyAction, listPeopleForResidency } from "./actions";
@@ -18,9 +19,10 @@ export default async function Residencies({ searchParams }: { searchParams: Prom
           <ResidencyFields people={people} />
         </ActionForm>
       </Card>
-      <Table head={["الاسم", "رقم الإقامة", "الانتهاء", "الحالة", "المستند"]} rows={rows.map((r) => [
+      <Table head={["الاسم", "رقم الإقامة", "الانتهاء", "الحالة", "المستند", ""]} rows={rows.map((r) => [
         r.personName, r.number, r.expiryDate, <Badge key="b" tone={tone[r.status]}>{label[r.status]}</Badge>,
         r.docUrl ? <a key="d" href={r.docUrl} target="_blank" className="text-[#3b4a7a] underline">عرض</a> : "—",
+        <DeleteButton key="del" kind="residency" id={r.id} />,
       ])} />
     </Page>
   );

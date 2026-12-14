@@ -1,4 +1,5 @@
 import Link from "next/link";
+import DeleteButton from "@/components/DeleteButton";
 import { Page, Card, SelectField, Table } from "@/components/ui";
 import ActionForm from "@/components/ActionForm";
 import PersonSelect from "@/components/PersonSelect";
@@ -21,11 +22,11 @@ export default async function Messages() {
           <label className="sm:col-span-2 block text-sm">نص الرسالة<textarea name="body" required rows={4} className="mt-1 w-full rounded-lg border p-2" /></label>
         </ActionForm>
       </Card>
-      <Table head={["الوقت", "المستلمون", "العدد", "النص", ""]} rows={rows.map((m) => [fmt.format(m.createdAt), AUD[m.audience], m.recipientIds.length, m.body.slice(0, 60), <Link key="l" className="text-[#3b4a7a] underline" href={`/messages/${m.id}`}>فتح وإرسال</Link>])} />
+      <Table head={["الوقت", "المستلمون", "العدد", "النص", ""]} rows={rows.map((m) => [fmt.format(m.createdAt), AUD[m.audience], m.recipientIds.length, m.body.slice(0, 60), <span key="l" className="flex gap-3"><Link className="text-[#3b4a7a] underline" href={`/messages/${m.id}`}>فتح وإرسال</Link><DeleteButton kind="message" id={m.id} /></span>])} />
       <Card title="تسجيل تواصل">
         <ActionForm action={logCommunicationAction}><PersonSelect /><Field label="الملاحظة" name="note" required /></ActionForm>
       </Card>
-      <Table head={["الشخص", "الملاحظة", "الوقت"]} rows={comms.map((c) => [c.personName, c.note, fmt.format(c.createdAt)])} />
+      <Table head={["الشخص", "الملاحظة", "الوقت", ""]} rows={comms.map((c) => [c.personName, c.note, fmt.format(c.createdAt), <DeleteButton key="del" kind="communication" id={c.id} />])} />
     </Page>
   );
 }

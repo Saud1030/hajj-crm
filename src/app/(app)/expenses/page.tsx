@@ -1,4 +1,5 @@
 import { Page, Card, Field, SelectField, Table } from "@/components/ui";
+import DeleteButton from "@/components/DeleteButton";
 import ActionForm from "@/components/ActionForm";
 import PersonSelect from "@/components/PersonSelect";
 import { listProjects } from "../projects/actions";
@@ -19,7 +20,7 @@ export default async function Expenses() {
           <Field label="الوصف" name="description" />
         </ActionForm>
       </Card>
-      <Table head={["التاريخ", "المبلغ", "التصنيف", "الشخص", "المشروع", "الوصف"]} rows={rows.map((e) => [e.date, e.amount, e.category ?? "—", e.personName ?? "—", e.projectName ?? "—", e.description ?? "—"])} />
+      <Table head={["التاريخ", "المبلغ", "التصنيف", "الشخص", "المشروع", "الوصف", ""]} rows={rows.map((e) => [e.date, e.amount, e.category ?? "—", e.personName ?? "—", e.projectName ?? "—", e.description ?? "—", <DeleteButton key="del" kind="expense" id={e.id} />])} />
     </Page>
   );
 }

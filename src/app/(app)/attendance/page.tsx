@@ -1,4 +1,5 @@
 import { Page, Card, Field, SelectField, Table } from "@/components/ui";
+import DeleteButton from "@/components/DeleteButton";
 import ActionForm from "@/components/ActionForm";
 import PersonSelect from "@/components/PersonSelect";
 import { listProjects } from "../projects/actions";
@@ -23,7 +24,7 @@ export default async function Attendance({ searchParams }: { searchParams: Promi
         </ActionForm>
       </Card>
       <form className="flex gap-3 items-end"><Field label="عرض يوم" name="date" type="date" defaultValue={date} /><button className="rounded-lg bg-[#3b4a7a] px-5 py-2 text-white">عرض</button></form>
-      <Table head={["الاسم", "المشروع", "الموقع", "الحضور", "الانصراف"]} rows={rows.map((r) => [r.personName, r.projectName ?? "—", r.location ?? "—", t(r.checkIn), t(r.checkOut)])} />
+      <Table head={["الاسم", "المشروع", "الموقع", "الحضور", "الانصراف", ""]} rows={rows.map((r) => [r.personName, r.projectName ?? "—", r.location ?? "—", t(r.checkIn), t(r.checkOut), <DeleteButton key="del" kind="attendance" id={r.id} />])} />
     </Page>
   );
 }

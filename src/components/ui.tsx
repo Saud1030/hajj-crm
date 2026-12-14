@@ -31,7 +31,7 @@ export function Table({ head, rows, compact }: { head: string[]; rows: ReactNode
   return (
     <div className="overflow-x-auto rounded-xl bg-white shadow-sm">
       <table className={`w-full ${compact ? "text-xs" : "text-sm"}`}>
-        <thead className="bg-gray-50 text-gray-600"><tr>{head.map((h) => <th key={h} className={`${pad} text-right font-medium`}>{h}</th>)}</tr></thead>
+        <thead className="bg-gray-50 text-gray-600"><tr>{head.map((h, i) => <th key={i} className={`${pad} text-right font-medium`}>{h}</th>)}</tr></thead>
         <tbody>
           {rows.length === 0 && <tr><td colSpan={head.length} className="p-6 text-center text-gray-400">لا توجد بيانات</td></tr>}
           {rows.map((r, i) => <tr key={i} className="border-t">{r.map((c, j) => <td key={j} className={pad}>{c}</td>)}</tr>)}
