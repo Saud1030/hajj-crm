@@ -16,18 +16,15 @@ export default function InterviewBox({ data, action }: { data: MyInterview; acti
           <p className="font-medium">{day(a.date)}</p>
           <p className="text-gray-700">من {a.start} إلى {a.end}{a.location ? ` · ${a.location}` : ""}</p>
         </div>
-      ) : <p className="text-sm text-gray-600">ما انحجز لك موعد بعد. اختر موعداً مناسباً أو انتظر تواصلنا معك.</p>}
-      {data.canChange && (data.slots.length > 0 ? (
-        open ? (
-          <ActionForm action={action} className="grid gap-3" submitLabel={a ? "تأكيد التغيير" : "تأكيد الحجز"} successMessage="تم، حدّث الصفحة لو ما ظهر الموعد الجديد">
-            <label className="grid gap-1 text-sm"><span>الموعد الجديد</span>
-              <select name="slotId" required className="rounded-xl border px-3 py-2">
-                <option value="">— اختر —</option>
-                {data.slots.map((s) => <option key={s.id} value={s.id}>{day(s.date)} · {s.start}–{s.end}</option>)}
-              </select></label>
-          </ActionForm>
-        ) : <button type="button" onClick={() => setOpen(true)} className="rounded-xl bg-[#fc950a] px-4 py-2 text-sm font-medium text-white">{a ? "تغيير الموعد" : "احجز موعداً"}</button>
-      ) : <p className="text-xs text-gray-500">ما فيه مواعيد متاحة حالياً.</p>)}
+      ) : <p className="text-sm text-gray-600">ما انحجز لك موعد بعد. اختر اليوم والساعة المناسبين لك.</p>}
+      {data.canChange && (open ? (
+        <ActionForm action={action} className="grid gap-3" submitLabel={a ? "تأكيد التغيير" : "تأكيد الحجز"} successMessage="تم حجز موعدك">
+          <label className="grid gap-1 text-sm"><span>اليوم</span>
+            <input name="date" type="date" required min={new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10)} className="rounded-xl border px-3 py-2" /></label>
+          <label className="grid gap-1 text-sm"><span>الساعة</span>
+            <input name="time" type="time" required className="rounded-xl border px-3 py-2" /></label>
+        </ActionForm>
+      ) : <button type="button" onClick={() => setOpen(true)} className="rounded-xl bg-[#fc950a] px-4 py-2 text-sm font-medium text-white">{a ? "تغيير الموعد" : "احجز موعداً"}</button>)}
     </section>
   );
 }

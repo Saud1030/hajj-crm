@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll } from "vitest";
 import { makeTestDb, seedCompany } from "./testdb";
 import { db } from "@/db";
 import { applicants, interviewSlots } from "@/db/schema";
-import { getMyInterview, selfBook } from "./selfbook";
+import { getMyInterview, selfBook, selfBookCustom } from "./selfbook";
 
 let a: string, s1: string, s2: string, sFull: string, past: string, x: string, y: string;
 const T = "2026-12-13";
@@ -42,5 +42,25 @@ describe("applicant self-service interview", () => {
     const h = await mk("م", "0503334444", "hired");
     expect((await selfBook(h, s1, "4444", T)).ok).toBe(false);
     expect((await getMyInterview(h, T))!.canChange).toBe(false);
+  });
+});
+
+describe("applicant picks their own day and hour", () => {
+  it("books any future day/time with nothing else asked, and moving it keeps one scheduled appointment", async () => {
+    const z = await mk("ع", "0501112233");
+    expect((await selfBookCustom(z, "2026-12-30", "14:15", T)).ok).toBe(true);
+    let r = (await getMyInterview(z, T))!;
+    expect(r.appointment).toMatchObject({ date: "2026-12-30", start: "14:15", end: "14:45" });
+    expect((await selfBookCustom(z, "2026-12-31", "09:00", T)).ok).toBe(true);
+    r = (await getMyInterview(z, T))!;
+    expect(r.appointment).toMatchObject({ date: "2026-12-31", start: "09:00" });
+  });
+  it("rejects past days, bad input and non-eligible applicants", async () => {
+    const z = await mk("ف", "0501112244");
+    expect((await selfBookCustom(z, "2026-12-01", "10:00", T)).ok).toBe(false);
+    expect((await selfBookCustom(z, "2026-12-30", "25:00", T)).ok).toBe(false);
+    expect((await selfBookCustom(z, "", "", T)).ok).toBe(false);
+    const h = await mk("ه", "0501112255", "hired");
+    expect((await selfBookCustom(h, "2026-12-30", "10:00", T)).ok).toBe(false);
   });
 });

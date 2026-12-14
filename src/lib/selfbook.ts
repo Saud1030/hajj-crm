@@ -64,3 +64,23 @@ export async function selfBook(applicantId: string, slotId: string, last4: strin
   if (a.status === "new") await db.update(applicants).set({ status: "selected" }).where(and(eq(applicants.id, applicantId), eq(applicants.status, "new")));
   return { ok: true as const };
 }
+
+const addMinutes = (t: string, m: number) => { const [h, mi] = t.split(":").map(Number); const v = Math.min(h * 60 + mi + m, 23 * 60 + 59); return `${String(Math.floor(v / 60)).padStart(2, "0")}:${String(v % 60).padStart(2, "0")}`; };
+
+/** The applicant picks any day and hour themselves; a private 30-minute slot is created for them. */
+export async function selfBookCustom(applicantId: string, dateStr: string, timeStr: string, today = todayInRiyadh()) {
+  if (!UUID.test(applicantId)) return err("بيانات غير صحيحة");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr ?? "") || !/^([01]\d|2[0-3]):[0-5]\d$/.test(timeStr ?? "")) return err("اختر اليوم والساعة");
+  if (dateStr < today) return err("اختر يوماً قادماً");
+  const [a] = await db.select().from(applicants).where(eq(applicants.id, applicantId));
+  if (!a) return err("البطاقة غير موجودة");
+  if (!openFor(a.kind).includes(a.status)) return err("لا يمكن تغيير الموعد في حالتك الحالية");
+  if (!(await allowAttempt(`book:${applicantId}`, 10))) return err(TOO_MANY);
+  const [old] = await db.select({ id: interviewAppointments.id }).from(interviewAppointments)
+    .where(and(eq(interviewAppointments.applicantId, applicantId), eq(interviewAppointments.status, "scheduled")));
+  const [slot] = await db.insert(interviewSlots).values({ companyId: a.companyId, date: dateStr, startTime: timeStr, endTime: addMinutes(timeStr, 30), capacity: "1" }).returning({ id: interviewSlots.id });
+  await db.insert(interviewAppointments).values({ companyId: a.companyId, applicantId, slotId: slot.id });
+  if (old) await db.update(interviewAppointments).set({ status: "cancelled" }).where(eq(interviewAppointments.id, old.id));
+  if (a.status === "new") await db.update(applicants).set({ status: "selected" }).where(and(eq(applicants.id, applicantId), eq(applicants.status, "new")));
+  return { ok: true as const };
+}

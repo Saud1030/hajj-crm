@@ -240,6 +240,11 @@ export const EN: Record<string, string> = {
   "تم إغلاق هذا الطلب.": "This application is closed.",
   "الشركة / المشروع": "Company / Project",
   "تعبّت البيانات من هوية الشخص المسجلة. تأكد منها أو عدّلها قبل الحفظ.": "Filled from the person's registered ID. Check or edit before saving.",
+  "اختر اليوم والساعة المناسبين لك.": "Pick the day and time that suit you.",
+  "تم حجز موعدك": "Your appointment is booked",
+  "الساعة": "Time",
+  "اختر اليوم والساعة": "Pick a day and time",
+  "اختر يوماً قادماً": "Pick an upcoming day",
 };
 
 /** Patterns for strings built from dynamic parts. Return null for no match. */

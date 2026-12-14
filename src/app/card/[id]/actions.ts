@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
-import { selfBook } from "@/lib/selfbook";
+import { selfBookCustom } from "@/lib/selfbook";
 import { checkIdentity, gateCookie, gateToken, gateValid } from "@/lib/applicant-gate";
 import { todayInRiyadh } from "@/lib/expiry";
 import { getSession } from "@/lib/session";
@@ -20,7 +20,7 @@ export async function selfBookAction(applicantId: string, _p: FormState, fd: For
   const s = await getSession();
   const staff = s && s.role !== "field" ? await getCardStaffInfo(applicantId, s.companyId) : null;
   if (!staff && !gateValid(applicantId, (await cookies()).get(gateCookie(applicantId))?.value)) return { ok: false, error: "أدخل رقم هويتك أولاً" };
-  const r = await selfBook(applicantId, String(fd.get("slotId") ?? ""), "", todayInRiyadh(), true);
+  const r = await selfBookCustom(applicantId, String(fd.get("date") ?? ""), String(fd.get("time") ?? ""), todayInRiyadh());
   if (r.ok) revalidatePath(`/card/${applicantId}`);
   return r;
 }
