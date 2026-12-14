@@ -3,6 +3,8 @@ import { db } from "@/db";
 import { applicants, people, registrationLinks, lookups } from "@/db/schema";
 import { normalizeDigits } from "./normalize";
 import { ownFileUrl } from "./files";
+import { saudiIdValid } from "./idscan";
+import { todayInRiyadh } from "./expiry";
 
 const err = (error: string) => ({ ok: false as const, error });
 const isoDate = (v?: string) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v.trim()) && !Number.isNaN(Date.parse(v.trim())) ? v.trim() : null);
@@ -38,6 +40,10 @@ export async function registerViaLink(token: string, i: JoinInput) {
   if (!fullName) return err("الاسم مطلوب");
   if (!phone) return err("رقم الجوال مطلوب");
   if (!nationalId) return err("رقم الهوية مطلوب");
+  if (!saudiIdValid(nationalId)) return err("رقم الهوية غير صحيح، تأكد من الأرقام العشرة");
+  const expiry = isoDate(i.idExpiry), born = isoDate(i.birthDate), today = todayInRiyadh();
+  if (expiry && expiry < today) return err("الهوية منتهية الصلاحية");
+  if (born && born >= today) return err("تاريخ الميلاد غير صحيح");
   const photoUrl = ownFileUrl(link.companyId, i.photoUrl, "join/");
   const idPhotoUrl = ownFileUrl(link.companyId, i.idPhotoUrl, "join/");
   if (!photoUrl) return err("الصورة الشخصية مطلوبة");

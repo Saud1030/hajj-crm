@@ -12,7 +12,7 @@ import type { FormState } from "@/components/ActionForm";
 export async function listUsers() {
   const s = await requireRole("admin");
   return db.select({
-    id: users.id, name: users.name, email: users.email, role: users.role, active: users.active, createdAt: users.createdAt, personId: users.personId,
+    id: users.id, name: users.name, email: users.email, role: users.role, active: users.active, createdAt: users.createdAt, personId: users.personId, resetRequestedAt: users.resetRequestedAt,
     personName: people.fullName, personNationalId: people.nationalId, personPhone: people.phone, personNationality: people.nationality, personTitle: people.title,
   }).from(users).leftJoin(people, eq(people.id, users.personId)).where(eq(users.companyId, s.companyId)).orderBy(users.createdAt);
 }
@@ -88,7 +88,7 @@ export async function updateUserRole(id: string, role: Role, personId?: string) 
 export async function resetUserPassword(id: string, newPw: string) {
   const s = await requireRole("admin");
   if (newPw.length < 8) return { ok: false as const, error: "كلمة المرور 8 أحرف على الأقل" };
-  const r = await db.update(users).set({ passwordHash: await hashPassword(newPw) }).where(and(eq(users.id, id), eq(users.companyId, s.companyId))).returning({ id: users.id });
+  const r = await db.update(users).set({ passwordHash: await hashPassword(newPw), resetRequestedAt: null }).where(and(eq(users.id, id), eq(users.companyId, s.companyId))).returning({ id: users.id });
   return r.length ? { ok: true as const } : { ok: false as const, error: "المستخدم غير موجود" };
 }
 export async function updateUserRoleAction(id: string, _p: FormState, fd: FormData): Promise<FormState> {

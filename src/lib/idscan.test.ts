@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { saudiIdValid, extractId, parseMrz, pickArabicName, pickLabelled, guessNationality, snapTo, PROFESSIONS, NATIONALITIES, mergeIdText } from "./idscan";
+import { saudiIdValid, extractId, parseMrz, pickArabicName, pickDate, pickLabelled, guessNationality, snapTo, PROFESSIONS, NATIONALITIES, mergeIdText } from "./idscan";
 
 const withCheck = (first9: string) => { for (let c = 0; c < 10; c++) if (saudiIdValid(first9 + c)) return first9 + c; throw new Error(); };
 const ID = withCheck("108765432");
@@ -76,5 +76,10 @@ describe("ID card reading", () => {
     expect(extractId([...ar].reverse().join(""))).toBe("2416144596");
     expect(extractId("٢٤١٦١ ٤٤٥٩٦")).toBe("2416144596");
     expect(extractId("٠٠٠٠٠٠٠٠٠٠")).toBeNull();
+  });
+  it("reads printed Gregorian birth and expiry dates and skips Hijri ones", () => {
+    const f = mergeIdText([{ eng: "2416144596", ara: "الإصدار ١٤٤٧/٠٦/١٢ الميلاد ٢٠٠٧/٠١/٢٠\nتاريخ الانتهاء 05/03/2028" }]);
+    expect(f).toMatchObject({ birthDate: "2007-01-20", idExpiry: "2028-03-05" });
+    expect(pickDate("الانتهاء ١٤٤٩/٠١/٠١", /الانتهاء/)).toBeNull();
   });
 });

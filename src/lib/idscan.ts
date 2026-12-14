@@ -149,6 +149,21 @@ export function guessNationality(texts: { eng: string; ara: string }[], resident
   return null;
 }
 
+/** Gregorian date printed right after a label (year first or last). Hijri years are skipped, not converted. */
+export function pickDate(text: string, label: RegExp): string | null {
+  for (const line of normalizeDigits(text).split(/\r?\n/)) {
+    const at = label.exec(line);
+    if (!at) continue;
+    const m = /^\D{0,8}?(\d{1,4})\s*[\/\-.]\s*(\d{1,2})\s*[\/\-.]\s*(\d{1,4})/.exec(line.slice(at.index + at[0].length));
+    if (!m) continue;
+    const [y, d] = m[1].length === 4 ? [m[1], m[3]] : [m[3], m[1]];
+    const mm = Number(m[2]), dd = Number(d);
+    if (!/^(19|20)\d\d$/.test(y) || mm < 1 || mm > 12 || dd < 1 || dd > 31) continue;
+    return `${y}-${String(mm).padStart(2, "0")}-${String(dd).padStart(2, "0")}`;
+  }
+  return null;
+}
+
 export type IdFields = { fullName?: string; nameIsLatin?: boolean; nationalId?: string; nationality?: string; profession?: string; birthDate?: string; idExpiry?: string };
 
 /** Merges the text read from one or more card images into form fields. */
@@ -161,6 +176,10 @@ export function mergeIdText(texts: { eng: string; ara: string }[]): IdFields {
     latin ??= m.nameLatin;
     if (m.birthDate) out.birthDate ??= m.birthDate;
     if (m.idExpiry) out.idExpiry ??= m.idExpiry;
+    const born = pickDate(t.ara, /الميلاد/);
+    if (born) out.birthDate ??= born;
+    const ends = pickDate(t.ara, /الانتهاء/);
+    if (ends) out.idExpiry ??= ends;
     const nat = pickLabelled(t.ara, /الجنسية/, 2);
     if (nat) out.nationality ??= snapTo(nat, NATIONALITIES) ?? nat;
     const prof = pickLabelled(t.ara, /المهنة/, 3);

@@ -1,3 +1,4 @@
+import { saudiIdValid } from "./idscan";
 import { describe, it, expect, beforeAll, afterEach } from "vitest";
 import { eq } from "drizzle-orm";
 import { makeTestDb, seedCompany } from "./testdb";
@@ -14,7 +15,9 @@ const pairOf = async (cid: string) => (pairs[cid] ??= [(await db.insert(partnerC
 const mkLink = async (n: number, cid = a) => { const [pc, pj] = await pairOf(cid); return createLink(n, pc, pj); };
 const s = (companyId: string) => ({ userId: "00000000-0000-0000-0000-000000000001", companyId, role: "admin" as const, name: "t" });
 const ph = (cid: string, k: string) => `/api/file?p=${encodeURIComponent(`${cid}/join/${k}.jpg`)}`;
-const person = (n: number, cid = a) => ({ photoUrl: ph(cid, "p" + n), idPhotoUrl: ph(cid, "i" + n), fullName: `مرشح ${n}`, phone: "05000000" + String(n).padStart(2, "0"), kind: "employee" as const, nationalId: "1" + String(n).padStart(9, "0") });
+/** A checksum-valid test ID built from a number. */
+const tid = (n: number) => { const base = "1" + String(n).padStart(8, "0"); for (let d = 0; ; d++) if (saudiIdValid(base + d)) return base + d; };
+const person = (n: number, cid = a) => ({ photoUrl: ph(cid, "p" + n), idPhotoUrl: ph(cid, "i" + n), fullName: `مرشح ${n}`, phone: "05000000" + String(n).padStart(2, "0"), kind: "employee" as const, nationalId: tid(n) });
 beforeAll(async () => { const d = await makeTestDb(); a = await seedCompany(d, "A"); b = await seedCompany(d, "B"); });
 afterEach(() => setSessionOverride(undefined));
 
@@ -69,8 +72,8 @@ describe("capacity-limited registration link", () => {
     expect((await registerViaLink(r.token, person(20))).ok).toBe(true);
     expect((await registerViaLink(r.token, person(20))).ok).toBe(false);
     expect((await registerViaLink(r.token, { ...person(21), phone: "" })).ok).toBe(false);
-    expect((await registerViaLink(r.token, { ...person(22), nationalId: "٣٣٣" })).ok).toBe(true);
-    expect((await registerViaLink(r.token, { ...person(23), nationalId: "333" })).ok).toBe(false);
+    expect((await registerViaLink(r.token, { ...person(22), nationalId: tid(333).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[+d]) })).ok).toBe(true);
+    expect((await registerViaLink(r.token, { ...person(23), nationalId: tid(333) })).ok).toBe(false);
     expect((await linkByToken(r.token))!.used).toBe(2);
     expect((await registerViaLink("nope-nope-nope", person(24))).ok).toBe(false);
     await setLinkActive((await linkByToken(r.token))!.id, false);
@@ -145,5 +148,15 @@ describe("MRZ dates", () => {
     const h = await convertApplicant(row.id); if (!h.ok) throw new Error(JSON.stringify(h));
     const asg = await db.select().from(projectAssignments).where(eq(projectAssignments.personId, h.personId));
     expect(asg.map((x) => x.projectId)).toEqual([pj]);
+  });
+});
+
+describe("join validation", () => {
+  it("rejects a wrong ID number and an expired ID", async () => {
+    setSessionOverride(s(a));
+    const r = await mkLink(5); if (!r.ok) throw new Error();
+    expect((await registerViaLink(r.token, { ...person(91), nationalId: "1234567890" })).ok).toBe(false);
+    expect((await registerViaLink(r.token, { ...person(92), idExpiry: "2020-01-01" })).ok).toBe(false);
+    expect((await registerViaLink(r.token, person(93))).ok).toBe(true);
   });
 });

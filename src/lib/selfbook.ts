@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { applicants, interviewSlots, interviewAppointments } from "@/db/schema";
 import { normalizeDigits } from "./normalize";
 import { todayInRiyadh } from "./expiry";
+import { allowAttempt, clearAttempts, TOO_MANY } from "./ratelimit";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const err = (error: string) => ({ ok: false as const, error });
@@ -40,9 +41,11 @@ export async function selfBook(applicantId: string, slotId: string, last4: strin
   const [a] = await db.select().from(applicants).where(eq(applicants.id, applicantId));
   if (!a) return err("البطاقة غير موجودة");
   if (!OPEN.includes(a.status)) return err("لا يمكن تغيير الموعد في حالتك الحالية");
+  if (!(await allowAttempt(`book:${applicantId}`, 5))) return err(TOO_MANY);
   const proof = normalizeDigits(a.phone ?? a.nationalId ?? "");
   const given = normalizeDigits(last4 ?? "");
   if (proof.length >= 4 && !(given.length === 4 && proof.endsWith(given))) return err("آخر 4 أرقام من الجوال غير صحيحة");
+  await clearAttempts(`book:${applicantId}`);
   const [slot] = await db.select().from(interviewSlots).where(and(eq(interviewSlots.id, slotId), eq(interviewSlots.companyId, a.companyId)));
   if (!slot) return err("الموعد غير موجود");
   if (slot.date < today) return err("هذا الموعد انتهى");

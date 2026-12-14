@@ -1,5 +1,5 @@
 import type { Role } from "@/lib/roles";
-import { pgTable, uuid, text, date, timestamp, numeric, uniqueIndex, boolean, jsonb, integer } from "drizzle-orm/pg-core";
+import { pgTable, uuid, text, date, timestamp, numeric, uniqueIndex, boolean, jsonb, integer, index } from "drizzle-orm/pg-core";
 
 const id = () => uuid("id").primaryKey().defaultRandom();
 const companyId = () => uuid("company_id").notNull();
@@ -15,6 +15,7 @@ export const users = pgTable("users", {
   role: text("role").$type<Role>().notNull(),
   personId: uuid("person_id"),
   active: boolean("active").notNull().default(true),
+  resetRequestedAt: timestamp("reset_requested_at", { withTimezone: true }),
   createdAt: createdAt(),
 });
 
@@ -359,5 +360,23 @@ export const whatsappLog = pgTable("whatsapp_log", {
   mode: text("mode").$type<"auto" | "manual">().notNull(),
   status: text("status").$type<"sent" | "failed">().notNull(),
   error: text("error"),
+  createdAt: createdAt(),
+});
+
+/** Sliding-window counter for sign-in style attempts (login, booking proof, OTP sends). */
+export const authAttempts = pgTable("auth_attempts", {
+  id: id(),
+  key: text("key").notNull(),
+  createdAt: createdAt(),
+}, (t) => [index("auth_attempts_key").on(t.key, t.createdAt)]);
+
+/** One-time codes for applicants signing in with their ID number. Only a keyed hash is stored. */
+export const otpCodes = pgTable("otp_codes", {
+  id: id(), companyId: companyId(),
+  applicantId: uuid("applicant_id").notNull(),
+  codeHash: text("code_hash").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  attempts: integer("attempts").notNull().default(0),
+  usedAt: timestamp("used_at", { withTimezone: true }),
   createdAt: createdAt(),
 });

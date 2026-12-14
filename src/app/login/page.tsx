@@ -20,7 +20,8 @@ export default async function Login() {
           <Field label="البريد الإلكتروني" name="email" type="email" required />
           <Field label="كلمة المرور" name="password" type="password" required />
         </ActionForm>
-        <p className="mt-4 text-sm text-center">ما عندك حساب؟ <Link href="/request-account" className="text-[#3b4a7a] underline">اطلب حساب جديد</Link></p>
+        <p className="mt-4 text-sm text-center"><Link href="/forgot" className="text-[#3b4a7a] underline">نسيت كلمة المرور؟</Link></p>
+        <p className="mt-2 text-sm text-center">ما عندك حساب؟ <Link href="/request-account" className="text-[#3b4a7a] underline">اطلب حساب جديد</Link></p>
       </div>
     </main>
   );

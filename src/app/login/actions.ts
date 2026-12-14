@@ -1,22 +1,18 @@
 "use server";
-import { and, eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
-import { db } from "@/db";
-import { users, accountRequests } from "@/db/schema";
-import { verifyPassword } from "@/lib/password";
+import { checkStaffLogin, requestPasswordReset } from "@/lib/signin";
+import { clientIp } from "@/lib/ip";
 import { setSessionCookie, clearSessionCookie } from "@/lib/session";
 import type { FormState } from "@/components/ActionForm";
 
 export async function loginAction(_p: FormState, fd: FormData): Promise<FormState> {
-  const email = String(fd.get("email") ?? "").trim().toLowerCase();
-  const password = String(fd.get("password") ?? "");
-  const [u] = await db.select().from(users).where(eq(users.email, email));
-  if (!u) {
-    const [r] = await db.select().from(accountRequests).where(and(eq(accountRequests.email, email), eq(accountRequests.status, "pending")));
-    if (r && await verifyPassword(password, r.passwordHash)) return { ok: false, error: "طلبك بانتظار موافقة المدير" };
-  }
-  if (!u || !u.active || !(await verifyPassword(password, u.passwordHash))) return { ok: false, error: "البريد أو كلمة المرور غير صحيحة" };
+  const r = await checkStaffLogin(String(fd.get("email") ?? ""), String(fd.get("password") ?? ""), await clientIp());
+  if (!r.ok) return r;
+  const u = r.user;
   await setSessionCookie({ userId: u.id, companyId: u.companyId, role: u.role, name: u.name });
   redirect("/");
+}
+export async function forgotAction(_p: FormState, fd: FormData): Promise<FormState> {
+  return requestPasswordReset(String(fd.get("email") ?? ""), await clientIp());
 }
 export async function logoutAction() { await clearSessionCookie(); redirect("/login"); }

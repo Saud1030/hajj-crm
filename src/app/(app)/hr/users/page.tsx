@@ -27,7 +27,7 @@ export default async function UsersPage() {
         </ul>
       </Card>
       <Table head={["الاسم", "البريد", "الدور", "الحالة", "الشخص المرتبط", "الهوية", "الجوال", "الجنسية", "المسمى", "تاريخ الإنشاء", ""]} rows={us.map((u) => [
-        <Link key="n" href={`/hr/users/${u.id}`} className="font-medium text-[#3b4a7a] underline">{u.name}</Link>,
+        <Link key="n" href={`/hr/users/${u.id}`} className="font-medium text-[#3b4a7a] underline">{u.name}{u.resetRequestedAt && <span className="mr-2 rounded bg-amber-100 px-1.5 text-xs text-amber-800">طلب كلمة مرور</span>}</Link>,
         <span key="e" dir="ltr">{u.email}</span>,
         ROLE_LABEL[u.role as Role] ?? u.role,
         u.active ? <Badge key="a" tone="green">فعّال</Badge> : <Badge key="a" tone="gray">موقوف</Badge>,
