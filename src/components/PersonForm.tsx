@@ -4,7 +4,7 @@ import { listLookups } from "@/app/(app)/settings/lookups/actions";
 import type { people } from "@/db/schema";
 
 export default async function PersonFields({ p }: { p?: typeof people.$inferSelect }) {
-  const [cities, nats, titles] = await Promise.all([listLookups("city"), listLookups("nationality"), listLookups("title")]);
+  const [cities, titles] = await Promise.all([listLookups("city"), listLookups("title")]);
   const opts = (x: { name: string }[]) => x.map((i) => ({ value: i.name, label: i.name }));
   return (
     <>
@@ -12,7 +12,7 @@ export default async function PersonFields({ p }: { p?: typeof people.$inferSele
       <Field label="الاسم الكامل" name="fullName" required defaultValue={p?.fullName} />
       <Field label="رقم الهوية" name="nationalId" required defaultValue={p?.nationalId} />
       <Field label="الجوال" name="phone" defaultValue={p?.phone ?? ""} />
-      <SelectField label="الجنسية" name="nationality" defaultValue={p?.nationality ?? ""} options={opts(nats)} />
+      <Field label="الجنسية" name="nationality" defaultValue={p?.nationality ?? ""} />
       <SelectField label="المدينة" name="city" defaultValue={p?.city ?? ""} options={opts(cities)} />
       <SelectField label="المسمى الوظيفي" name="title" defaultValue={p?.title ?? ""} options={opts(titles)} />
       <SelectField label="الحالة" name="status" defaultValue={p?.status ?? "active"} options={[{ value: "active", label: "نشط" }, { value: "inactive", label: "غير نشط" }]} />
