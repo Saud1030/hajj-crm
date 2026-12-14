@@ -16,6 +16,7 @@ export default async function Teams() {
         </ActionForm>
       </Card>
       <Card title="إضافة عضو">
+        {rows.length === 0 && <p className="mb-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">ما فيه أي فريق للحين. أنشئ فريق من بطاقة «فريق جديد» فوق، وبعدها يطلع هنا.</p>}
         <ActionForm action={addTeamMemberAction}>
           <SelectField label="الفريق" name="teamId" required options={rows.map((t) => ({ value: t.id, label: t.name }))} />
           <PersonSelect />

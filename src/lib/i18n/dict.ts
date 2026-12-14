@@ -217,6 +217,7 @@ export const EN: Record<string, string> = {
   "آخر 4 أرقام من جوالك (للتأكد)": "Last 4 digits of your phone (to verify)",
   "ما فيه مواعيد متاحة حالياً.": "No slots available right now.",
   "مبلغ المشروع (ريال)": "Project amount (SAR)",
+  "ما فيه أي فريق للحين. أنشئ فريق من بطاقة «فريق جديد» فوق، وبعدها يطلع هنا.": "No teams yet. Create one from the New team card above and it will appear here.",
 };
 
 /** Patterns for strings built from dynamic parts. Return null for no match. */
