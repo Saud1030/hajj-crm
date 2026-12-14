@@ -19,7 +19,7 @@ export async function listLinks() {
     .where(and(eq(registrationLinks.companyId, s.companyId), eq(registrationLinks.active, true))).orderBy(desc(registrationLinks.createdAt));
 }
 
-/** Creates a new link and switches off any older active one, so only one link is live at a time. */
+/** Creates a new registration link; several links may be active at the same time, even for the same company and project. */
 export async function createLink(capacity: number, partnerCompanyId?: string, projectId?: string, kind: "employee" | "guide" = "employee") {
   const s = await requireAccess("recruitment", "w");
   if (!Number.isInteger(capacity) || capacity < 1) return err("العدد غير صالح");
@@ -31,8 +31,6 @@ export async function createLink(capacity: number, partnerCompanyId?: string, pr
   const [pj] = await db.select({ id: projects.id, pc: projects.partnerCompanyId }).from(projects).where(and(eq(projects.id, projectId), eq(projects.companyId, s.companyId)));
   if (!pj) return err("المشروع غير موجود");
   if (pj.pc && pj.pc !== partnerCompanyId) return err("هذا المشروع تابع لشركة أخرى");
-  // One live link per company + project; other projects keep their own links.
-  await db.update(registrationLinks).set({ active: false }).where(and(eq(registrationLinks.companyId, s.companyId), eq(registrationLinks.active, true), eq(registrationLinks.partnerCompanyId, partnerCompanyId), eq(registrationLinks.projectId, projectId), eq(registrationLinks.kind, kind)));
   const token = randomBytes(12).toString("base64url");
   await db.insert(registrationLinks).values({ companyId: s.companyId, token, capacity, partnerCompanyId, projectId, kind });
   return { ok: true as const, token };

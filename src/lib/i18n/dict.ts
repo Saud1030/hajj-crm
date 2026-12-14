@@ -258,6 +258,7 @@ export const EN: Record<string, string> = {
   "حذف نهائي؟ لا يمكن التراجع.": "Delete permanently? This cannot be undone.",
   "حذف المشروع نهائياً؟ تُحذف تعييناته ويُفك ارتباطه بالمتقدمين والمصروفات.": "Delete the project permanently? Its assignments are removed and it is unlinked from applicants and expenses.",
   "حذف المتقدم نهائياً مع مواعيده ومقابلاته ورسائله؟ لا يمكن التراجع.": "Delete the applicant permanently with their appointments, interviews and messages? This cannot be undone.",
+  "تقدر تنشئ أكثر من رابط شغّال بنفس الوقت.": "You can have several active links at the same time.",
 };
 
 /** Patterns for strings built from dynamic parts. Return null for no match. */

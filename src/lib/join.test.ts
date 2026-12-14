@@ -80,12 +80,13 @@ describe("capacity-limited registration link", () => {
     expect((await registerViaLink(r.token, person(25))).ok).toBe(false);
   });
 
-  it("a new link stops the old one; capacity cannot drop below used; tenants are isolated", async () => {
+  it("several links stay active together; capacity cannot drop below used; tenants are isolated", async () => {
     setSessionOverride(s(a));
     const r1 = await mkLink(2); if (!r1.ok) throw new Error();
     await registerViaLink(r1.token, person(30));
     const r2 = await mkLink(2); if (!r2.ok) throw new Error();
-    expect((await registerViaLink(r1.token, person(31))).ok).toBe(false);
+    expect((await listLinks()).filter((l) => l.token === r1.token || l.token === r2.token).every((l) => l.active)).toBe(true); // the older link stays active
+    expect((await registerViaLink(r2.token, person(31))).ok).toBe(true);
     const l1 = (await linkByToken(r1.token))!;
     expect((await setLinkCapacity(l1.id, 0)).ok).toBe(false);
     expect((await setLinkCapacity(l1.id, 1)).ok).toBe(true);

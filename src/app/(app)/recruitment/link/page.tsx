@@ -31,7 +31,7 @@ export default async function LinkPage() {
         ) : <p className="text-sm text-gray-600">لا يوجد رابط فعّال. أنشئ رابطاً جديداً.</p>}
       </Card>
       <Card title="إنشاء رابط جديد">
-        <p className="mb-3 text-sm text-gray-600">لازم تحدد الشركة والمشروع، وكل متقدم يسجّل من الرابط ينربط فيهم تلقائياً. إنشاء رابط جديد لنفس الشركة والمشروع يوقف القديم.</p>
+        <p className="mb-3 text-sm text-gray-600">لازم تحدد الشركة والمشروع، وكل متقدم يسجّل من الرابط ينربط فيهم تلقائياً. تقدر تنشئ أكثر من رابط شغّال بنفس الوقت.</p>
         <ActionForm action={createLinkAction} submitLabel="إنشاء الرابط">
           <SelectField label="نوع الرابط" name="kind" required options={[{ value: "guide", label: "تسجيل مرشدين" }, { value: "employee", label: "تسجيل موظفين" }]} />
           <SelectField label="الشركة" name="partnerCompanyId" required options={[{ value: "", label: "— اختر —" }, ...partners.map((c) => ({ value: c.id, label: c.name }))]} />
