@@ -229,6 +229,10 @@ export const EN: Record<string, string> = {
   "أُرسلت": "Sent",
   "رسالة عامة": "General message",
   "تأكيد موعد المقابلة": "Interview appointment",
+  "كل الشركات": "All companies",
+  "كل المشاريع": "All projects",
+  "تصفية": "Filter",
+  "المتقدم": "Applicant",
 };
 
 /** Patterns for strings built from dynamic parts. Return null for no match. */

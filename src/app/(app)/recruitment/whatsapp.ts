@@ -12,9 +12,9 @@ export async function getWaConfig() {
   const s = await requireAccess("recruitment", "r");
   return { ...(await loadWa(s.companyId)), configured: cloudConfigured() };
 }
-export async function getWaLog() {
+export async function getWaLog(f: { partnerCompanyId?: string; projectId?: string } = {}) {
   const s = await requireAccess("recruitment", "r");
-  return recentLog(s.companyId);
+  return recentLog(s.companyId, f);
 }
 export async function saveWaConfig(i: { mode: string; templates: Record<string, string> }) {
   const s = await requireAccess("recruitment", "w");

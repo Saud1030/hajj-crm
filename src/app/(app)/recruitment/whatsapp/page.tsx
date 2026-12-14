@@ -1,10 +1,13 @@
-import { Page, Card, Table, Badge } from "@/components/ui";
+import { Page, Card, Table, Badge, SelectField } from "@/components/ui";
+import { listPartners } from "../../org/actions";
+import { listProjects } from "../../projects/actions";
 import ActionForm from "@/components/ActionForm";
 import { WA_EVENTS } from "@/lib/whatsapp";
 import { getWaConfig, getWaLog, saveWaConfigAction } from "../whatsapp";
 
-export default async function WhatsappSettings() {
-  const [cfg, log] = await Promise.all([getWaConfig(), getWaLog()]);
+export default async function WhatsappSettings({ searchParams }: { searchParams: Promise<{ company?: string; project?: string }> }) {
+  const f = await searchParams;
+  const [cfg, log, partners, projects] = await Promise.all([getWaConfig(), getWaLog({ partnerCompanyId: f.company, projectId: f.project }), listPartners(), listProjects()]);
   return (
     <Page title="رسائل واتساب للمترشحين">
       <Card title="طريقة الإرسال">
@@ -25,8 +28,13 @@ export default async function WhatsappSettings() {
         </ActionForm>
       </Card>
       <Card title="آخر الرسائل">
-        <Table head={["الوقت", "الجوال", "النوع", "الوضع", "الحالة"]} rows={log.map((l) => [
-          new Date(l.createdAt).toLocaleString("ar-SA", { timeZone: "Asia/Riyadh" }), l.phone ?? "—", WA_EVENTS.find((e) => e.key === l.event)?.label ?? l.event,
+        <form className="mb-4 grid items-end gap-3 sm:grid-cols-3">
+          <SelectField label="الشركة" name="company" defaultValue={f.company} options={[{ value: "", label: "كل الشركات" }, ...partners.map((c) => ({ value: c.id, label: c.name }))]} />
+          <SelectField label="المشروع" name="project" defaultValue={f.project} options={[{ value: "", label: "كل المشاريع" }, ...projects.map((p) => ({ value: p.id, label: p.name }))]} />
+          <button className="rounded-lg bg-[#3b4a7a] px-5 py-2 text-white">تصفية</button>
+        </form>
+        <Table head={["الوقت", "المتقدم", "الشركة", "الجوال", "النوع", "الوضع", "الحالة"]} rows={log.map((l) => [
+          new Date(l.createdAt).toLocaleString("ar-SA", { timeZone: "Asia/Riyadh" }), l.name ?? "—", l.partnerName ?? "—", l.phone ?? "—", WA_EVENTS.find((e) => e.key === l.event)?.label ?? l.event,
           l.mode === "auto" ? "تلقائي" : "يدوي", l.status === "sent" ? <Badge key="s" tone="green">أُرسلت</Badge> : <Badge key="s" tone="red">فشلت{l.error ? `: ${l.error}` : ""}</Badge>])} />
       </Card>
     </Page>

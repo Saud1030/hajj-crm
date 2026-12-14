@@ -1,10 +1,10 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import { makeTestDb, seedCompany } from "./testdb";
 import { db } from "@/db";
-import { applicants, whatsappLog } from "@/db/schema";
+import { applicants, whatsappLog, partnerCompanies, projects, projectAssignments, people } from "@/db/schema";
 import { setSessionOverride } from "./session";
 import { fillTemplate, waLink, sendCloud, statusEvent } from "./whatsapp";
-import { loadWa, saveSetting, autoNotify, composeMessage } from "./wa-notify";
+import { recentLog, loadWa, saveSetting, autoNotify, composeMessage } from "./wa-notify";
 import { saveWaConfig } from "@/app/(app)/recruitment/whatsapp";
 import { selectForInterview, setApplicantStatus } from "@/app/(app)/recruitment/actions";
 
@@ -66,5 +66,18 @@ describe("whatsapp settings and auto mode", () => {
     const id2 = (await db.insert(applicants).values({ companyId: a, fullName: "ب", kind: "employee", phone: "0500000000" }).returning({ id: applicants.id }))[0].id;
     await setApplicantStatus(id2, "rejected");
     expect(await db.select().from(whatsappLog)).toHaveLength(2);
+  });
+  it("log filters by partner company and by project", async () => {
+    const [pc] = await db.insert(partnerCompanies).values({ companyId: a, name: "ش" }).returning({ id: partnerCompanies.id });
+    const [pr] = await db.insert(projects).values({ companyId: a, name: "م" }).returning({ id: projects.id });
+    const [pe] = await db.insert(people).values({ companyId: a, kind: "employee", fullName: "ج", nationalId: "1" } as any).returning({ id: people.id });
+    await db.insert(projectAssignments).values({ companyId: a, projectId: pr.id, personId: pe.id });
+    const x = (await db.insert(applicants).values({ companyId: a, fullName: "ف", kind: "employee", phone: "0511111111", partnerCompanyId: pc.id, personId: pe.id }).returning({ id: applicants.id }))[0].id;
+    await db.insert(whatsappLog).values({ companyId: a, applicantId: x, phone: "0511111111", event: "general", body: "b", mode: "manual", status: "sent" });
+    const all = (await recentLog(a)).length;
+    expect((await recentLog(a, { partnerCompanyId: pc.id })).map((r) => r.name)).toEqual(["ف"]);
+    expect((await recentLog(a, { projectId: pr.id })).map((r) => r.partnerName)).toEqual(["ش"]);
+    expect(await recentLog(a, { projectId: "bad" })).toHaveLength(0);
+    expect(all).toBeGreaterThan(1);
   });
 });

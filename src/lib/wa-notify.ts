@@ -1,6 +1,6 @@
-import { and, eq, desc } from "drizzle-orm";
+import { and, eq, desc, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { applicants, interviewAppointments, interviewSlots, settings, whatsappLog } from "@/db/schema";
+import { applicants, interviewAppointments, interviewSlots, settings, whatsappLog, partnerCompanies, projectAssignments } from "@/db/schema";
 import { WA_DEFAULTS, WA_EVENTS, fillTemplate, sendCloud, type WaEvent } from "./whatsapp";
 
 export type WaMode = "auto" | "manual";
@@ -41,6 +41,16 @@ export async function sendNow(companyId: string, applicantId: string, event: WaE
 export async function autoNotify(companyId: string, applicantId: string, event: WaEvent) {
   try { if ((await loadWa(companyId)).mode === "auto") await sendNow(companyId, applicantId, event); } catch {}
 }
-export async function recentLog(companyId: string, limit = 30) {
-  return db.select().from(whatsappLog).where(eq(whatsappLog.companyId, companyId)).orderBy(desc(whatsappLog.createdAt)).limit(limit);
+const UUID = /^[0-9a-f-]{36}$/i;
+/** Recent messages, optionally limited to applicants of one partner company and/or assigned to one project. */
+export async function recentLog(companyId: string, f: { partnerCompanyId?: string; projectId?: string } = {}, limit = 50) {
+  const conds = [eq(whatsappLog.companyId, companyId)];
+  if (f.partnerCompanyId) conds.push(UUID.test(f.partnerCompanyId) ? eq(applicants.partnerCompanyId, f.partnerCompanyId) : sql`false`);
+  if (f.projectId) conds.push(UUID.test(f.projectId)
+    ? inArray(applicants.personId, db.select({ id: projectAssignments.personId }).from(projectAssignments).where(and(eq(projectAssignments.projectId, f.projectId), eq(projectAssignments.companyId, companyId))))
+    : sql`false`);
+  return db.select({ id: whatsappLog.id, createdAt: whatsappLog.createdAt, phone: whatsappLog.phone, event: whatsappLog.event, mode: whatsappLog.mode, status: whatsappLog.status, error: whatsappLog.error,
+    name: applicants.fullName, partnerName: partnerCompanies.name })
+    .from(whatsappLog).leftJoin(applicants, eq(applicants.id, whatsappLog.applicantId)).leftJoin(partnerCompanies, eq(partnerCompanies.id, applicants.partnerCompanyId))
+    .where(and(...conds)).orderBy(desc(whatsappLog.createdAt)).limit(limit);
 }
