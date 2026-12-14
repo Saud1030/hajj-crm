@@ -7,7 +7,7 @@ import { applicants, interviewSlots, registrationLinks } from "@/db/schema";
 import { setSessionOverride } from "./session";
 import { registerViaLink } from "./join";
 import { selfBook } from "./selfbook";
-import { checkIdentity, gateToken, gateValid } from "./applicant-gate";
+import { checkIdentity, gateToken, gateValid, findGuide } from "./applicant-gate";
 import { fileUrl } from "./files";
 import { missingFields, statusLabel } from "./recruitment";
 import { selectForInterview, setApplicantStatus, setFieldTour, nominate } from "@/app/(app)/recruitment/actions";
@@ -43,6 +43,10 @@ describe("guide path", () => {
     expect((await checkIdentity(ap, ID)).ok).toBe(true);
     expect(gateValid(ap, gateToken(ap))).toBe(true);
     expect(gateValid(ap, "x")).toBe(false);
+  });
+  it("fixed guide page needs both the ID and the matching mobile", async () => {
+    expect((await findGuide(ID, "0550000000", "1.1.1.1")).ok).toBe(false);
+    expect(await findGuide(ID, "966551234567", "1.1.1.1")).toEqual({ ok: true, applicantId: ap });
   });
   it("accept, field tour, nomination", async () => {
     expect((await nominate(ap)).ok).toBe(false);
