@@ -25,7 +25,7 @@ async function varsFor(companyId: string, applicantId: string) {
   return { a, vars: { name: a.fullName, date: ap?.date, time: ap?.time ? fmt12(ap.time) : undefined, place: ap?.place ?? "", link: `${base}/card/${a.id}` } };
 }
 export async function interviewQuestionTexts(companyId: string) {
-  return (await db.select({ q: interviewQuestions.question }).from(interviewQuestions).where(eq(interviewQuestions.companyId, companyId)).orderBy(asc(interviewQuestions.question))).map((x) => x.q);
+  return (await db.select({ q: interviewQuestions.question }).from(interviewQuestions).where(eq(interviewQuestions.companyId, companyId)).orderBy(asc(interviewQuestions.createdAt), asc(interviewQuestions.question))).map((x) => x.q);
 }
 export async function composeMessage(companyId: string, applicantId: string, event: WaEvent) {
   const [cfg, v] = await Promise.all([loadWa(companyId), varsFor(companyId, applicantId)]);

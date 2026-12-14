@@ -85,8 +85,8 @@ describe("whatsapp settings and auto mode", () => {
 import { withQuestions as _wq } from "./whatsapp";
 describe("withQuestions", () => {
   it("appends a numbered list for interview events only", () => {
-    expect(_wq("مرحبا", "appointment", ["أ", "ب"])).toBe("مرحبا\n\nأسئلة المقابلة:\n1. أ\n2. ب");
-    expect(_wq("مرحبا", "selected", ["أ"])).toContain("1. أ");
+    expect(_wq("مرحبا", "appointment", ["أ", "ب"])).toBe("مرحبا\n\nأسئلة المقابلة:\n\u200F1- أ\n\u200F2- ب");
+    expect(_wq("مرحبا", "selected", ["أ"])).toContain("1- أ");
     expect(_wq("مرحبا", "accepted", ["أ"])).toBe("مرحبا");
     expect(_wq("مرحبا", "selected", [])).toBe("مرحبا");
   });

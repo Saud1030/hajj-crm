@@ -85,6 +85,7 @@ export const interviewQuestions = pgTable("interview_questions", {
   id: id(), companyId: companyId(),
   question: text("question").notNull(),
   active: boolean("active").notNull().default(true),
+  createdAt: createdAt(),
 });
 
 export const interviewSlots = pgTable("interview_slots", {

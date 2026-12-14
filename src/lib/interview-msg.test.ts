@@ -23,4 +23,11 @@ describe("interview questions in messages", () => {
     expect(await listQuestions()).toHaveLength(0);
     expect((await composeMessage(c, ap, "appointment"))!.body).not.toContain("أسئلة المقابلة");
   });
+  it("keeps the order the questions were written in, not alphabetical", async () => {
+    await addQuestion("ي أولاً"); await new Promise((r) => setTimeout(r, 5)); await addQuestion("أ ثانياً");
+    expect((await listQuestions()).map((q) => q.question)).toEqual(["ي أولاً", "أ ثانياً"]);
+    const body = (await composeMessage(c, ap, "selected"))!.body;
+    expect(body.indexOf("ي أولاً")).toBeLessThan(body.indexOf("أ ثانياً"));
+    for (const q of await listQuestions()) await deleteQuestion(q.id);
+  });
 });

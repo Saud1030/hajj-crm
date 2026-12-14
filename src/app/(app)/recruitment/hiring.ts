@@ -49,7 +49,7 @@ export async function addQuestion(question: string) {
 }
 export async function listQuestions(_onlyActive = false) {
   const s = await requireAccess("recruitment", "r");
-  const rows = await db.select().from(interviewQuestions).where(eq(interviewQuestions.companyId, s.companyId)).orderBy(asc(interviewQuestions.question));
+  const rows = await db.select().from(interviewQuestions).where(eq(interviewQuestions.companyId, s.companyId)).orderBy(asc(interviewQuestions.createdAt), asc(interviewQuestions.question));
   return rows;
 }
 export async function deleteQuestion(id: string) {
