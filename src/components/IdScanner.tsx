@@ -149,7 +149,7 @@ export default function IdScanner({ card, uploadEndpoint, photoName = "idPhotoUr
           <span className="text-xs text-gray-500">{photo ? "اضغط لتغيير الصورة" : "تتعبّى البيانات تلقائياً (الوجه والخلف أفضل)"}</span>
         </span>
       </label>
-      <p className="text-xs text-gray-500">القراءة تتم داخل جوالك، والصورة ما ترفع لأي جهة.</p>
+      <p className="text-xs text-gray-500">{uploadEndpoint ? "القراءة تتم داخل جوالك، وصورة الهوية تُحفظ مع طلبك." : "القراءة تتم داخل جوالك، والصورة ما ترفع لأي جهة."}</p>
       {upErr && <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{upErr}</p>}
       {msg && <p className={`rounded-xl px-3 py-2 text-sm ${state === "fail" ? "bg-red-50 text-red-700" : state === "done" ? "bg-emerald-50 text-emerald-800" : "bg-gray-100 text-gray-600"}`}>{msg}</p>}
     </div>
@@ -161,7 +161,7 @@ export default function IdScanner({ card, uploadEndpoint, photoName = "idPhotoUr
         <input type="file" accept="image/*" multiple disabled={state === "busy"} onChange={(e) => onFiles(e.target.files)} className="text-sm" />
       </label>
       {msg && <p className={`mt-2 ${state === "fail" ? "text-red-700" : state === "done" ? "text-green-700" : "text-gray-600"}`}>{msg}</p>}
-      <p className="mt-1 text-xs text-gray-500">القراءة تتم داخل جوالك، والصورة ما ترفع لأي جهة.</p>
+      <p className="mt-1 text-xs text-gray-500">{uploadEndpoint ? "القراءة تتم داخل جوالك، وصورة الهوية تُحفظ مع طلبك." : "القراءة تتم داخل جوالك، والصورة ما ترفع لأي جهة."}</p>
     </div>
   );
 }

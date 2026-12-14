@@ -14,6 +14,8 @@ import { selfBookAction, identifyAction } from "./actions";
 import { cookies } from "next/headers";
 import { gateCookie, gateValid } from "@/lib/applicant-gate";
 import ActionForm from "@/components/ActionForm";
+import ApplicantShell from "@/components/ApplicantShell";
+import { getLang } from "@/lib/i18n/lang";
 
 export const metadata = { title: "بطاقة التعريف - مايتي هاندز", robots: { index: false } };
 export default async function CardPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ new?: string }> }) {
@@ -28,6 +30,15 @@ export default async function CardPage({ params, searchParams }: { params: Promi
   const iv = unlocked && c.valid && !c.personId ? await getMyInterview(id) : null;
   const isNew = (await searchParams).new === "1";
   const Row = ({ k, v }: { k: string; v: React.ReactNode }) => <div className="flex justify-between gap-3 border-b py-1.5 text-sm last:border-0"><span className="text-gray-500">{k}</span><span className="font-medium">{v || "—"}</span></div>;
+  if (!unlocked) return (
+    <ApplicantShell lang={await getLang()} title={c.kind === "guide" ? "دخول المرشدين" : "دخول المتقدم"} subtitle="ادخل برقم هويتك لمتابعة طلبك">
+      {isNew && <p className="mb-4 rounded-2xl bg-emerald-50 px-4 py-3 text-center text-sm text-emerald-800">تم التسجيل، طلبك بانتظار الموافقة. احفظ هذا الرابط، وبعد الموافقة ادخل برقم هويتك لحجز موعد المقابلة.</p>}
+      <ActionForm action={identifyAction.bind(null, id)} submitLabel="دخول" className="grid gap-4 [&_button]:h-14 [&_button]:w-full [&_button]:rounded-2xl [&_button]:bg-[#fc950a] [&_button]:text-lg [&_button]:font-semibold [&_button]:text-[#260b14]">
+        <label className="grid gap-1.5 text-sm"><span>رقم الهوية / الإقامة <b className="text-[#fc950a]">*</b></span>
+          <input name="nationalId" required inputMode="numeric" maxLength={10} dir="ltr" className="h-12 rounded-xl border border-gray-300 px-3 text-center text-lg" /></label>
+      </ActionForm>
+    </ApplicantShell>
+  );
   return (
     <main className="min-h-screen bg-[#f6f1ea] px-4 py-8 print:bg-white print:p-0">
       <div className="mx-auto grid max-w-sm gap-4 print:max-w-none">
@@ -37,14 +48,6 @@ export default async function CardPage({ params, searchParams }: { params: Promi
             <div className="shadow-xl print:shadow-none rounded-3xl"><IdCard c={c} qr={qr} domId="card-face" /></div>
             <CardActions targetId="card-face" url={url} fileName={`بطاقة-${c.no}`} />
           </>
-        ) : !unlocked ? (
-          <section className="grid gap-3 rounded-3xl bg-white p-6 shadow-sm ring-1 ring-black/5">
-            <h1 className="text-center text-lg font-semibold text-[#260b14]">سجّل دخولك برقم الهوية</h1>
-            <ActionForm action={identifyAction.bind(null, id)} submitLabel="دخول" className="grid gap-3">
-              <label className="grid gap-1 text-sm"><span>رقم الهوية / الإقامة</span>
-                <input name="nationalId" required inputMode="numeric" maxLength={10} dir="ltr" className="rounded-xl border px-3 py-2" /></label>
-            </ActionForm>
-          </section>
         ) : (
           <section className="rounded-3xl bg-white p-6 text-center shadow-sm ring-1 ring-black/5">
             <h1 className="text-lg font-semibold text-[#260b14]">{c.fullName}</h1>
