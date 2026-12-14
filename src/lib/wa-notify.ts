@@ -1,0 +1,46 @@
+import { and, eq, desc } from "drizzle-orm";
+import { db } from "@/db";
+import { applicants, interviewAppointments, interviewSlots, settings, whatsappLog } from "@/db/schema";
+import { WA_DEFAULTS, WA_EVENTS, fillTemplate, sendCloud, type WaEvent } from "./whatsapp";
+
+export type WaMode = "auto" | "manual";
+export async function loadWa(companyId: string) {
+  const rows = await db.select().from(settings).where(eq(settings.companyId, companyId));
+  const get = (k: string) => rows.find((r) => r.key === k)?.value;
+  const templates = Object.fromEntries(WA_EVENTS.map((e) => [e.key, get(`wa_tpl_${e.key}`) || WA_DEFAULTS[e.key]])) as Record<WaEvent, string>;
+  return { mode: (get("wa_mode") === "auto" ? "auto" : "manual") as WaMode, templates };
+}
+export async function saveSetting(companyId: string, key: string, value: string) {
+  await db.insert(settings).values({ companyId, key, value }).onConflictDoUpdate({ target: [settings.companyId, settings.key], set: { value } });
+}
+async function varsFor(companyId: string, applicantId: string) {
+  const [a] = await db.select().from(applicants).where(and(eq(applicants.id, applicantId), eq(applicants.companyId, companyId)));
+  if (!a) return null;
+  const [ap] = await db.select({ date: interviewSlots.date, time: interviewSlots.startTime, place: interviewSlots.location }).from(interviewAppointments)
+    .innerJoin(interviewSlots, eq(interviewSlots.id, interviewAppointments.slotId))
+    .where(and(eq(interviewAppointments.applicantId, applicantId), eq(interviewAppointments.status, "scheduled")));
+  const base = (process.env.APP_URL || "https://hajj-crm.vercel.app").replace(/\/$/, "");
+  return { a, vars: { name: a.fullName, date: ap?.date, time: ap?.time?.slice(0, 5), place: ap?.place ?? "", link: `${base}/card/${a.id}` } };
+}
+export async function composeMessage(companyId: string, applicantId: string, event: WaEvent) {
+  const [cfg, v] = await Promise.all([loadWa(companyId), varsFor(companyId, applicantId)]);
+  if (!v) return null;
+  return { phone: v.a.phone, body: fillTemplate(cfg.templates[event], v.vars) };
+}
+/** Sends through the Cloud API and records the result; never throws. */
+export async function sendNow(companyId: string, applicantId: string, event: WaEvent) {
+  try {
+    const m = await composeMessage(companyId, applicantId, event);
+    if (!m) return { ok: false as const, error: "المتقدم غير موجود" };
+    const r = await sendCloud(m.phone, m.body);
+    await db.insert(whatsappLog).values({ companyId, applicantId, phone: m.phone, event, body: m.body, mode: "auto", status: r.ok ? "sent" : "failed", error: r.ok ? null : r.error });
+    return r;
+  } catch { return { ok: false as const, error: "حدث خطأ أثناء الإرسال" }; }
+}
+/** Called after status changes: sends only when the company chose automatic mode. */
+export async function autoNotify(companyId: string, applicantId: string, event: WaEvent) {
+  try { if ((await loadWa(companyId)).mode === "auto") await sendNow(companyId, applicantId, event); } catch {}
+}
+export async function recentLog(companyId: string, limit = 30) {
+  return db.select().from(whatsappLog).where(eq(whatsappLog.companyId, companyId)).orderBy(desc(whatsappLog.createdAt)).limit(limit);
+}

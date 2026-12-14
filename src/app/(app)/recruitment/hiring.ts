@@ -1,4 +1,5 @@
 "use server";
+import { autoNotify } from "@/lib/wa-notify";
 import { and, eq, asc, desc, ne } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
@@ -100,6 +101,7 @@ export async function bookAppointment(applicantId: string, slotId: string, today
     await db.delete(interviewAppointments).where(eq(interviewAppointments.id, ap.id));
     return err("الفتحة ممتلئة");
   }
+  await autoNotify(s.companyId, applicantId, "appointment");
   if (a.status === "new") await db.update(applicants).set({ status: "selected" }).where(and(eq(applicants.id, applicantId), eq(applicants.status, "new")));
   return { ok: true as const };
 }

@@ -4,6 +4,8 @@ import Thumb from "@/components/Thumb";
 import ActionForm from "@/components/ActionForm";
 import { STATUS_LABEL, EMPLOYMENT_LABEL, profileComplete } from "@/lib/recruitment";
 import { selectForm, decideForm, separateForm, convertApplicantAction } from "./actions";
+import { sendWaForm } from "./whatsapp";
+import { fillTemplate, statusEvent, waLink, type WaEvent } from "@/lib/whatsapp";
 
 type Row = {
   id: string; fullName: string; phone: string | null; kind: "employee" | "guide"; status: string; personId: string | null;
@@ -37,15 +39,28 @@ function Actions({ a }: { a: Row }) {
   return <span className="text-gray-400">—</span>;
 }
 
-export default function ApplicantTable({ rows }: { rows: Row[] }) {
+export type WaInfo = { templates: Record<WaEvent, string>; configured: boolean };
+function Wa({ a, wa }: { a: Row; wa?: WaInfo }) {
+  if (!wa) return null;
+  const href = waLink(a.phone, fillTemplate(wa.templates[statusEvent(a.status)], { name: a.fullName, link: `${process.env.APP_URL || "https://hajj-crm.vercel.app"}/card/${a.id}` }));
+  if (!href) return <span className="text-gray-400">—</span>;
   return (
-    <Table head={["الصورة", "الهوية", "الاسم", "الجوال", "الجنسية", "المهنة", "النوع", "الوظيفة", "الملف", "الحالة", "إجراء"]} rows={rows.map((a) => [
+    <div className="flex flex-wrap gap-3">
+      <a href={href} target="_blank" rel="noreferrer" className="text-emerald-700 underline">يدوي</a>
+      {wa.configured && <form action={sendWaForm.bind(null, a.id)}><button className="text-emerald-700 underline">تلقائي</button></form>}
+    </div>
+  );
+}
+
+export default function ApplicantTable({ rows, wa }: { rows: Row[]; wa?: WaInfo }) {
+  return (
+    <Table head={["الصورة", "الهوية", "الاسم", "الجوال", "الجنسية", "المهنة", "النوع", "الوظيفة", "الملف", "الحالة", "إجراء", "واتساب"]} rows={rows.map((a) => [
       <Thumb key="ph" url={a.photoUrl} alt="الصورة الشخصية" />, <Thumb key="id" url={a.idPhotoUrl} alt="صورة الهوية" />,
       <Link key="n" href={`/recruitment/applicant/${a.id}`} className={link}>{a.fullName}</Link>,
       a.phone ?? "—", a.nationality ?? "—", a.profession ?? "—", a.kind === "guide" ? "مرشد" : "موظف", a.vacancyTitle ?? "—",
       a.personId ? <Badge key="p" tone="green">تم إنشاؤه</Badge> : profileComplete(a) ? <Badge key="p" tone="green">مكتمل</Badge> : <Badge key="p" tone="amber">غير مكتمل</Badge>,
       <Badge key="s" tone={tone(a.status)}>{STATUS_LABEL[a.status]}{a.status === "hired" && a.employmentType ? ` - ${EMPLOYMENT_LABEL[a.employmentType]}` : ""}</Badge>,
-      <Actions key="x" a={a} />,
+      <Actions key="x" a={a} />, <Wa key="w" a={a} wa={wa} />,
     ])} />
   );
 }

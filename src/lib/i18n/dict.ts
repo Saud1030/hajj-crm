@@ -218,6 +218,17 @@ export const EN: Record<string, string> = {
   "ما فيه مواعيد متاحة حالياً.": "No slots available right now.",
   "مبلغ المشروع (ريال)": "Project amount (SAR)",
   "ما فيه أي فريق للحين. أنشئ فريق من بطاقة «فريق جديد» فوق، وبعدها يطلع هنا.": "No teams yet. Create one from the New team card above and it will appear here.",
+  "رسائل واتساب": "WhatsApp messages",
+  "رسائل واتساب للمترشحين": "Applicant WhatsApp messages",
+  "طريقة الإرسال": "Sending method",
+  "آخر الرسائل": "Recent messages",
+  "واتساب": "WhatsApp",
+  "يدوي": "Manual",
+  "تلقائي": "Automatic",
+  "الوضع": "Mode",
+  "أُرسلت": "Sent",
+  "رسالة عامة": "General message",
+  "تأكيد موعد المقابلة": "Interview appointment",
 };
 
 /** Patterns for strings built from dynamic parts. Return null for no match. */

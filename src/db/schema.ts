@@ -340,3 +340,21 @@ export const evaluations = pgTable("evaluations", {
   notes: text("notes"),
   createdAt: createdAt(),
 });
+
+export const settings = pgTable("settings", {
+  id: id(), companyId: companyId(),
+  key: text("key").notNull(),
+  value: text("value").notNull(),
+}, (t) => [uniqueIndex("settings_unique").on(t.companyId, t.key)]);
+
+export const whatsappLog = pgTable("whatsapp_log", {
+  id: id(), companyId: companyId(),
+  applicantId: uuid("applicant_id"),
+  phone: text("phone"),
+  event: text("event").notNull(),
+  body: text("body").notNull(),
+  mode: text("mode").$type<"auto" | "manual">().notNull(),
+  status: text("status").$type<"sent" | "failed">().notNull(),
+  error: text("error"),
+  createdAt: createdAt(),
+});

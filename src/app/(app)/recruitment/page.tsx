@@ -1,3 +1,4 @@
+import { getWaConfig } from "./whatsapp";
 import { Page, Card, Field, SelectField } from "@/components/ui";
 import { STATUS_LABEL } from "@/lib/recruitment";
 import { listApplicants } from "./actions";
@@ -18,7 +19,7 @@ export default async function Search({ searchParams }: { searchParams: Promise<{
           <button className="rounded-lg bg-[#3b4a7a] px-5 py-2 text-white">بحث</button>
         </form>
       </Card>
-      <ApplicantTable rows={rows} />
+      <ApplicantTable rows={rows} wa={await getWaConfig()} />
     </Page>
   );
 }

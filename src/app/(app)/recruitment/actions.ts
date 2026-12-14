@@ -1,4 +1,5 @@
 "use server";
+import { autoNotify } from "@/lib/wa-notify";
 import { and, eq, desc } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
@@ -88,12 +89,14 @@ export async function selectForInterview(id: string) {
   const s = await requireAccess("recruitment", "w");
   const ok = await move(s.companyId, id, ["new"], "selected");
   if (!ok) return err("لا يمكن اختيار هذا المتقدم للمقابلة");
+  await autoNotify(s.companyId, id, "selected");
   revalidatePath("/recruitment");
   return { ok: true as const };
 }
 export async function setApplicantStatus(id: string, status: "accepted" | "rejected") {
   const s = await requireAccess("recruitment", "w");
   const ok = await move(s.companyId, id, ["new", "selected", "interviewed"], status);
+  if (ok) await autoNotify(s.companyId, id, status);
   revalidatePath("/recruitment");
   return ok ? { ok: true as const } : err("لا يمكن تغيير حالة هذا المتقدم");
 }
