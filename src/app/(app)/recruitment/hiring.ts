@@ -47,16 +47,15 @@ export async function addQuestion(question: string) {
   await db.insert(interviewQuestions).values({ companyId: s.companyId, question: question.trim() });
   return { ok: true as const };
 }
-export async function listQuestions(onlyActive = false) {
+export async function listQuestions(_onlyActive = false) {
   const s = await requireAccess("recruitment", "r");
   const rows = await db.select().from(interviewQuestions).where(eq(interviewQuestions.companyId, s.companyId)).orderBy(asc(interviewQuestions.question));
-  return onlyActive ? rows.filter((q) => q.active) : rows;
+  return rows;
 }
-export async function toggleQuestion(id: string) {
+export async function deleteQuestion(id: string) {
   const s = await requireAccess("recruitment", "w");
   if (!UUID.test(id)) return;
-  const [q] = await db.select().from(interviewQuestions).where(and(eq(interviewQuestions.id, id), eq(interviewQuestions.companyId, s.companyId)));
-  if (q) await db.update(interviewQuestions).set({ active: !q.active }).where(eq(interviewQuestions.id, id));
+  await db.delete(interviewQuestions).where(and(eq(interviewQuestions.id, id), eq(interviewQuestions.companyId, s.companyId)));
   revalidatePath("/recruitment/questions");
 }
 
@@ -126,7 +125,7 @@ export async function recordInterview(i: { applicantId: string; result: "pass" |
   const [a] = await db.select().from(applicants).where(and(eq(applicants.id, i.applicantId), eq(applicants.companyId, s.companyId)));
   if (!a) return err("المتقدم غير موجود");
   if (!["new", "selected", "interviewed"].includes(a.status)) return err("لا يمكن إجراء مقابلة لهذا المتقدم");
-  const qs = await db.select().from(interviewQuestions).where(and(eq(interviewQuestions.companyId, s.companyId), eq(interviewQuestions.active, true)));
+  const qs = await db.select().from(interviewQuestions).where(eq(interviewQuestions.companyId, s.companyId));
   const answers: { question: string; rating: number; note: string }[] = [];
   for (const q of qs) {
     const raw = i.ratings[q.id];
@@ -176,5 +175,5 @@ export async function interviewAction(_p: FormState, fd: FormData): Promise<Form
   return r.ok ? { ok: true } : r;
 }
 export async function vacancyStatusForm(id: string, status: "open" | "closed") { await setVacancyStatus(id, status); }
-export async function toggleQuestionForm(id: string) { await toggleQuestion(id); }
+export async function deleteQuestionForm(id: string) { await deleteQuestion(id); }
 export async function cancelAppointmentForm(id: string) { await cancelAppointment(id); }

@@ -1,6 +1,7 @@
-import { and, eq, desc, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, desc, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { applicants, interviewAppointments, interviewSlots, settings, whatsappLog, partnerCompanies, projectAssignments } from "@/db/schema";
+import { applicants, interviewAppointments, interviewQuestions, interviewSlots, settings, whatsappLog, partnerCompanies, projectAssignments } from "@/db/schema";
+import { fmt12 } from "./time12";
 import { sendAcceptMessage, watiAcceptConfigured } from "./wati";
 import { WA_DEFAULTS, WA_EVENTS, fillTemplate, sendCloud, type WaEvent } from "./whatsapp";
 
@@ -21,12 +22,17 @@ async function varsFor(companyId: string, applicantId: string) {
     .innerJoin(interviewSlots, eq(interviewSlots.id, interviewAppointments.slotId))
     .where(and(eq(interviewAppointments.applicantId, applicantId), eq(interviewAppointments.status, "scheduled")));
   const base = (process.env.APP_URL || "https://hajj-crm.vercel.app").replace(/\/$/, "");
-  return { a, vars: { name: a.fullName, date: ap?.date, time: ap?.time?.slice(0, 5), place: ap?.place ?? "", link: `${base}/card/${a.id}` } };
+  return { a, vars: { name: a.fullName, date: ap?.date, time: ap?.time ? fmt12(ap.time) : undefined, place: ap?.place ?? "", link: `${base}/card/${a.id}` } };
 }
 export async function composeMessage(companyId: string, applicantId: string, event: WaEvent) {
   const [cfg, v] = await Promise.all([loadWa(companyId), varsFor(companyId, applicantId)]);
   if (!v) return null;
-  return { phone: v.a.phone, body: fillTemplate(cfg.templates[event], v.vars) };
+  let body = fillTemplate(cfg.templates[event], v.vars);
+  if (event === "selected" || event === "appointment") {
+    const qs = await db.select({ q: interviewQuestions.question }).from(interviewQuestions).where(eq(interviewQuestions.companyId, companyId)).orderBy(asc(interviewQuestions.question));
+    if (qs.length) body += `\n\nأسئلة المقابلة:\n${qs.map((x, i) => `${i + 1}. ${x.q}`).join("\n")}`;
+  }
+  return { phone: v.a.phone, body };
 }
 /** Sends through the Cloud API and records the result; never throws. */
 export async function sendNow(companyId: string, applicantId: string, event: WaEvent) {

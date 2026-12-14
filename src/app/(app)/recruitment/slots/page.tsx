@@ -1,4 +1,5 @@
 import { Page, Card, Field, Table, Badge } from "@/components/ui";
+import { fmt12 } from "@/lib/time12";
 import ActionForm from "@/components/ActionForm";
 import { listSlots, addSlotAction } from "../hiring";
 
@@ -15,7 +16,7 @@ export default async function Slots() {
           <Field label="المكان" name="location" />
         </ActionForm>
       </Card>
-      <Table head={["التاريخ", "من", "إلى", "المكان", "المحجوز", "السعة"]} rows={rows.map((x) => [x.date, x.startTime, x.endTime, x.location ?? "—", x.booked, x.booked >= x.capacity ? <Badge key="c" tone="red">{x.capacity} (ممتلئة)</Badge> : x.capacity])} />
+      <Table head={["التاريخ", "من", "إلى", "المكان", "المحجوز", "السعة"]} rows={rows.map((x) => [x.date, fmt12(x.startTime), fmt12(x.endTime), x.location ?? "—", x.booked, x.booked >= x.capacity ? <Badge key="c" tone="red">{x.capacity} (ممتلئة)</Badge> : x.capacity])} />
     </Page>
   );
 }

@@ -4,7 +4,7 @@ import { requireAccess } from "@/lib/guard";
 import { loadWa, saveSetting, sendNow, recentLog } from "@/lib/wa-notify";
 import { WA_EVENTS, cloudConfigured, statusEvent } from "@/lib/whatsapp";
 import { db } from "@/db";
-import { applicants } from "@/db/schema";
+import { applicants, whatsappLog } from "@/db/schema";
 import { and, eq } from "drizzle-orm";
 import type { FormState } from "@/components/ActionForm";
 
@@ -42,3 +42,10 @@ export async function sendWaNow(applicantId: string) {
   return r;
 }
 export async function sendWaForm(applicantId: string) { await sendWaNow(applicantId); }
+
+export async function deleteWaLogForm(id: string) {
+  const s = await requireAccess("recruitment", "w");
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return;
+  await db.delete(whatsappLog).where(and(eq(whatsappLog.id, id), eq(whatsappLog.companyId, s.companyId)));
+  revalidatePath("/recruitment/whatsapp");
+}

@@ -16,7 +16,7 @@ export async function listLinks() {
   return db.select({ id: registrationLinks.id, token: registrationLinks.token, capacity: registrationLinks.capacity, used: registrationLinks.used, active: registrationLinks.active,
     kind: registrationLinks.kind, partnerCompanyId: registrationLinks.partnerCompanyId, projectId: registrationLinks.projectId, createdAt: registrationLinks.createdAt, partnerName: partnerCompanies.name, projectName: projects.name })
     .from(registrationLinks).leftJoin(partnerCompanies, eq(partnerCompanies.id, registrationLinks.partnerCompanyId)).leftJoin(projects, eq(projects.id, registrationLinks.projectId))
-    .where(eq(registrationLinks.companyId, s.companyId)).orderBy(desc(registrationLinks.createdAt));
+    .where(and(eq(registrationLinks.companyId, s.companyId), eq(registrationLinks.active, true))).orderBy(desc(registrationLinks.createdAt));
 }
 
 /** Creates a new link and switches off any older active one, so only one link is live at a time. */
@@ -73,4 +73,10 @@ export async function setCapacityAction(id: string, _p: FormState, fd: FormData)
   if (r.ok) revalidatePath("/recruitment/link");
   return r;
 }
-export async function toggleLink(id: string, active: boolean) { await setLinkActive(id, active); }
+export async function deleteLink(id: string) {
+  const s = await requireAccess("recruitment", "w");
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return;
+  await db.delete(registrationLinks).where(and(eq(registrationLinks.id, id), eq(registrationLinks.companyId, s.companyId)));
+  revalidatePath("/recruitment/link");
+}
+export async function deleteLinkForm(id: string) { await deleteLink(id); }

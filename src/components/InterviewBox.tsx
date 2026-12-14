@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import ActionForm, { type FormState } from "@/components/ActionForm";
+import { fmt12 } from "@/lib/time12";
 import type { MyInterview } from "@/lib/selfbook";
 
 const day = (d: string) => new Intl.DateTimeFormat("ar-SA-u-nu-latn", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${d}T00:00:00Z`));
@@ -14,7 +15,7 @@ export default function InterviewBox({ data, action }: { data: MyInterview; acti
       {a ? (
         <div className="rounded-xl bg-amber-50 p-3 text-sm">
           <p className="font-medium">{day(a.date)}</p>
-          <p className="text-gray-700">من {a.start} إلى {a.end}{a.location ? ` · ${a.location}` : ""}</p>
+          <p className="text-gray-700">من {fmt12(a.start)} إلى {fmt12(a.end)}{a.location ? ` · ${a.location}` : ""}</p>
         </div>
       ) : <p className="text-sm text-gray-600">ما انحجز لك موعد بعد. اختر اليوم والساعة المناسبين لك.</p>}
       {data.canChange && (open ? (

@@ -3,7 +3,7 @@ import { Page, Card, Field, SelectField, Table, Badge } from "@/components/ui";
 import { listPartners } from "../../org/actions";
 import { listProjects } from "../../projects/actions";
 import ActionForm from "@/components/ActionForm";
-import { listLinks, createLinkAction, setCapacityAction, toggleLink } from "./actions";
+import { listLinks, createLinkAction, setCapacityAction, deleteLinkForm } from "./actions";
 
 export default async function LinkPage() {
   const [links, partners, projs] = await Promise.all([listLinks(), listPartners(), listProjects()]);
@@ -39,11 +39,10 @@ export default async function LinkPage() {
           <Field label="عدد المسجّلين المسموح" name="capacity" required placeholder="مثال: 50" />
         </ActionForm>
       </Card>
-      <Table head={["الرابط", "النوع", "الشركة", "المشروع", "المسجّلون", "الحالة", ""]} rows={links.map((l) => [
+      <Table head={["الرابط", "النوع", "الشركة", "المشروع", "المسجّلون", ""]} rows={links.map((l) => [
         <span key="u" dir="ltr" className="text-xs">…/join/{l.token.slice(0, 6)}…</span>,
         l.kind === "guide" ? "مرشدين" : "موظفين", l.partnerName ?? "—", l.projectName ?? "—", `${l.used} / ${l.capacity}`,
-        l.active ? <Badge key="a" tone="green">فعّال</Badge> : <Badge key="a" tone="gray">موقوف</Badge>,
-        <form key="f" action={toggleLink.bind(null, l.id, !l.active)}><button className="text-[#3b4a7a] underline">{l.active ? "إيقاف" : "تفعيل"}</button></form>,
+        <form key="f" action={deleteLinkForm.bind(null, l.id)}><button className="text-red-600 underline">حذف</button></form>,
       ])} />
     </Page>
   );

@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { fmt12 } from "@/lib/time12";
 import Link from "next/link";
 import { originFromHeaders, qrSvg } from "@/lib/cardview";
 import { getCard, getCardStaffInfo } from "@/lib/card";
@@ -52,7 +53,7 @@ export default async function CardPage({ params, searchParams }: { params: Promi
           <section className="rounded-3xl bg-white p-6 text-center shadow-sm ring-1 ring-black/5">
             <h1 className="text-lg font-semibold text-[#260b14]">{c.fullName}</h1>
             <p className="mt-2 text-sm text-gray-600">{!c.valid ? "تم إغلاق هذا الطلب." : c.status === "nominated" ? "مبروك، تم ترشيحك كمرشد" : `حالة طلبك: ${statusLabel(c.status, c.kind)}`}</p>
-            {c.status === "accepted" && c.kind === "guide" && c.fieldDate && <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm">موعد جولتك الميدانية: <b dir="ltr">{c.fieldDate}{c.fieldTime ? ` ${c.fieldTime}` : ""}</b>{c.fieldPlace ? ` · ${c.fieldPlace}` : ""}</p>}
+            {c.status === "accepted" && c.kind === "guide" && c.fieldDate && <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm">موعد جولتك الميدانية: <b dir="ltr">{c.fieldDate}{c.fieldTime ? ` ${fmt12(c.fieldTime)}` : ""}</b>{c.fieldPlace ? ` · ${c.fieldPlace}` : ""}</p>}
             {c.valid && <p className="mt-2 text-xs text-gray-500">تظهر بطاقتك هنا بعد اجتياز المقابلة وتوظيفك.</p>}
           </section>
         )}

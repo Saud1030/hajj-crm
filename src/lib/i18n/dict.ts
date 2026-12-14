@@ -245,6 +245,9 @@ export const EN: Record<string, string> = {
   "الساعة": "Time",
   "اختر اليوم والساعة": "Pick a day and time",
   "اختر يوماً قادماً": "Pick an upcoming day",
+  "أسئلة المقابلة": "Interview questions",
+  "هذه الأسئلة تُرسل للمتقدم مع رسالة المقابلة، وتظهر في نموذج التقييم.": "These questions are sent to the applicant with the interview message and appear in the evaluation form.",
+  "أسئلة المقابلة:": "Interview questions:",
 };
 
 /** Patterns for strings built from dynamic parts. Return null for no match. */
