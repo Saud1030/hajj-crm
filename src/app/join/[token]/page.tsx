@@ -37,7 +37,7 @@ export default async function JoinPage({ params }: { params: Promise<{ token: st
                 <JField label="رقم الجوال" name="phone" required type="tel" inputMode="tel" />
               </Step>
               <Step n={4} title="صورتك الشخصية">
-                <PhotoUpload card name="photoUrl" label="الصورة الشخصية" endpoint={endpoint} imageOnly capture="user" required preview={false} hint="صورة واضحة للوجه" />
+                <PhotoUpload card shape="portrait" name="photoUrl" label="الصورة الشخصية" endpoint={endpoint} imageOnly capture="user" required preview={false} hint="صورة واضحة للوجه، تُقصّ تلقائياً 4×4" />
               </Step>
               <input name="website" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
             </JoinForm>

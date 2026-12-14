@@ -20,8 +20,8 @@ export default async function ApplicantFields({ d }: { d?: { fullName?: string; 
       <Field label="المهنة" name="profession" defaultValue={d?.profession ?? undefined} />
       <Field label="تاريخ الميلاد" name="birthDate" type="date" defaultValue={d?.birthDate ?? undefined} />
       <Field label="تاريخ انتهاء الهوية" name="idExpiry" type="date" defaultValue={d?.idExpiry ?? undefined} />
-      <PhotoUpload name="photoUrl" label="الصورة الشخصية" defaultValue={d?.photoUrl ?? ""} />
-      <PhotoUpload name="idPhotoUrl" label="صورة الهوية" defaultValue={d?.idPhotoUrl ?? ""} />
+      <PhotoUpload shape="portrait" name="photoUrl" label="الصورة الشخصية" defaultValue={d?.photoUrl ?? ""} />
+      <PhotoUpload shape="id" name="idPhotoUrl" label="صورة الهوية" defaultValue={d?.idPhotoUrl ?? ""} />
       <Field label="ملاحظات" name="notes" defaultValue={d?.notes ?? undefined} />
     </>
   );

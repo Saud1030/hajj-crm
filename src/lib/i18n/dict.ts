@@ -248,6 +248,7 @@ export const EN: Record<string, string> = {
   "أسئلة المقابلة": "Interview questions",
   "هذه الأسئلة تُرسل للمتقدم مع رسالة المقابلة، وتظهر في نموذج التقييم.": "These questions are sent to the applicant with the interview message and appear in the evaluation form.",
   "أسئلة المقابلة:": "Interview questions:",
+  "صورة واضحة للوجه، تُقصّ تلقائياً 4×4": "Clear face photo, auto-cropped to 4×4",
 };
 
 /** Patterns for strings built from dynamic parts. Return null for no match. */

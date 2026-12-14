@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { fitImage, type FitShape } from "@/lib/imagefit";
 
 /** Shrinks big phone photos before upload (faster, cheaper); non-images pass through untouched. */
 export async function shrink(f: File): Promise<File> {
@@ -14,8 +15,8 @@ export async function shrink(f: File): Promise<File> {
   } catch { return f; }
 }
 
-export default function PhotoUpload({ name, label, defaultValue, endpoint = "/api/upload", imageOnly, capture, required, preview = true, card, hint }: {
-  name: string; label: string; defaultValue?: string; endpoint?: string; imageOnly?: boolean; capture?: "user" | "environment"; required?: boolean; preview?: boolean; card?: boolean; hint?: string;
+export default function PhotoUpload({ name, label, defaultValue, endpoint = "/api/upload", imageOnly, capture, required, preview = true, card, hint, shape }: {
+  name: string; label: string; defaultValue?: string; endpoint?: string; imageOnly?: boolean; capture?: "user" | "environment"; required?: boolean; preview?: boolean; card?: boolean; hint?: string; shape?: FitShape;
 }) {
   const [thumb, setThumb] = useState("");
   const [url, setUrl] = useState(defaultValue ?? "");
@@ -25,7 +26,7 @@ export default function PhotoUpload({ name, label, defaultValue, endpoint = "/ap
     const f0 = e.target.files?.[0]; if (!f0) return;
     setBusy(true); setErr(""); if (card) setThumb((old) => { if (old) URL.revokeObjectURL(old); return URL.createObjectURL(f0); });
     try {
-      const fd = new FormData(); fd.append("file", await shrink(f0));
+      const fd = new FormData(); fd.append("file", shape ? await fitImage(f0, shape) : await shrink(f0));
       const r = await fetch(endpoint, { method: "POST", body: fd });
       const j = await r.json().catch(() => ({}));
       if (r.ok) setUrl(j.url); else setErr(j.error ?? "فشل الرفع");

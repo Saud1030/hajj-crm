@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { mergeIdText, type IdFields } from "@/lib/idscan";
-import { shrink } from "./PhotoUpload";
+import { fitImage } from "@/lib/imagefit";
 import { findBarcodeCaption, captionBoxes } from "@/lib/barcode";
 import { saudiIdValid } from "@/lib/idscan";
 
@@ -52,7 +52,7 @@ export default function IdScanner({ card, uploadEndpoint, photoName = "idPhotoUr
     if (uploadEndpoint) {
       const first = files[0];
       setThumb((old) => { if (old) URL.revokeObjectURL(old); return URL.createObjectURL(first); });
-      shrink(first).then(async (f) => {
+      fitImage(first, "id").then(async (f) => {
         const fd = new FormData(); fd.append("file", f);
         const r = await fetch(uploadEndpoint, { method: "POST", body: fd });
         const j = await r.json().catch(() => ({}));
