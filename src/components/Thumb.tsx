@@ -1,10 +1,10 @@
 /** Small clickable preview of a privately stored image (served through /api/file for signed-in staff). */
-export default function Thumb({ url, alt }: { url?: string | null; alt: string }) {
+export default function Thumb({ url, alt, small }: { url?: string | null; alt: string; small?: boolean }) {
   if (!url) return <span className="text-gray-400">—</span>;
   return (
     <a href={url} target="_blank" rel="noreferrer" title={alt}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={url} alt={alt} className="h-10 w-10 rounded-lg border object-cover" loading="lazy" />
+      <img src={url} alt={alt} className={`${small ? "h-7 w-7" : "h-10 w-10"} rounded-lg border object-cover`} loading="lazy" />
     </a>
   );
 }

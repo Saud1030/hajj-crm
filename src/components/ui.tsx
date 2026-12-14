@@ -26,14 +26,15 @@ export function SelectField({ label, name, options, required, defaultValue }: { 
       </select></label>
   );
 }
-export function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
+export function Table({ head, rows, compact }: { head: string[]; rows: ReactNode[][]; compact?: boolean }) {
+  const pad = compact ? "px-2 py-1.5" : "p-3";
   return (
     <div className="overflow-x-auto rounded-xl bg-white shadow-sm">
-      <table className="w-full text-sm">
-        <thead className="bg-gray-50 text-gray-600"><tr>{head.map((h) => <th key={h} className="p-3 text-right font-medium">{h}</th>)}</tr></thead>
+      <table className={`w-full ${compact ? "text-xs" : "text-sm"}`}>
+        <thead className="bg-gray-50 text-gray-600"><tr>{head.map((h) => <th key={h} className={`${pad} text-right font-medium`}>{h}</th>)}</tr></thead>
         <tbody>
           {rows.length === 0 && <tr><td colSpan={head.length} className="p-6 text-center text-gray-400">لا توجد بيانات</td></tr>}
-          {rows.map((r, i) => <tr key={i} className="border-t">{r.map((c, j) => <td key={j} className="p-3">{c}</td>)}</tr>)}
+          {rows.map((r, i) => <tr key={i} className="border-t">{r.map((c, j) => <td key={j} className={pad}>{c}</td>)}</tr>)}
         </tbody>
       </table>
     </div>

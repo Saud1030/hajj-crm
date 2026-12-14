@@ -238,6 +238,7 @@ export const EN: Record<string, string> = {
   "اختر المشروع": "Choose the project",
   "هذا المشروع تابع لشركة أخرى": "This project belongs to another company",
   "تم إغلاق هذا الطلب.": "This application is closed.",
+  "الشركة / المشروع": "Company / Project",
 };
 
 /** Patterns for strings built from dynamic parts. Return null for no match. */

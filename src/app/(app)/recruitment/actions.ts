@@ -3,7 +3,7 @@ import { autoNotify } from "@/lib/wa-notify";
 import { and, eq, desc } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
-import { applicants, vacancies, partnerCompanies, people, projectAssignments } from "@/db/schema";
+import { applicants, vacancies, partnerCompanies, people, projectAssignments, projects } from "@/db/schema";
 import { requireRole, requireAccess } from "@/lib/guard";
 import { normalizeDigits } from "@/lib/normalize";
 import { ownFileUrl } from "@/lib/files";
@@ -67,11 +67,12 @@ export async function listApplicants() {
   return db.select({
     id: applicants.id, fullName: applicants.fullName, phone: applicants.phone, kind: applicants.kind, status: applicants.status, personId: applicants.personId,
     nationalId: applicants.nationalId, nationality: applicants.nationality, city: applicants.city, profession: applicants.profession, birthDate: applicants.birthDate, idExpiry: applicants.idExpiry, photoUrl: applicants.photoUrl, idPhotoUrl: applicants.idPhotoUrl, vacancyId: applicants.vacancyId,
-    employmentType: applicants.employmentType, partnerCompanyId: applicants.partnerCompanyId, endDate: applicants.endDate, createdAt: applicants.createdAt,
+    employmentType: applicants.employmentType, partnerCompanyId: applicants.partnerCompanyId, projectId: applicants.projectId, projectName: projects.name, endDate: applicants.endDate, createdAt: applicants.createdAt,
     vacancyTitle: vacancies.title, partnerName: partnerCompanies.name,
   }).from(applicants)
     .leftJoin(vacancies, eq(vacancies.id, applicants.vacancyId))
     .leftJoin(partnerCompanies, eq(partnerCompanies.id, applicants.partnerCompanyId))
+    .leftJoin(projects, eq(projects.id, applicants.projectId))
     .where(eq(applicants.companyId, s.companyId)).orderBy(desc(applicants.createdAt));
 }
 

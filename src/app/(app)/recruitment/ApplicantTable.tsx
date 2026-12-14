@@ -10,7 +10,7 @@ import { fillTemplate, statusEvent, waLink, type WaEvent } from "@/lib/whatsapp"
 type Row = {
   id: string; fullName: string; phone: string | null; kind: "employee" | "guide"; status: string; personId: string | null;
   nationalId: string | null; nationality: string | null; city: string | null; profession?: string | null; photoUrl?: string | null; idPhotoUrl?: string | null; vacancyId: string | null;
-  employmentType: string | null; vacancyTitle: string | null; partnerName: string | null; endDate: string | null;
+  employmentType: string | null; vacancyTitle: string | null; partnerName: string | null; projectName?: string | null; endDate: string | null;
 };
 const tone = (s: string) => (["accepted", "hired"].includes(s) ? "green" : s === "rejected" || s === "terminated" ? "red" : ["resigned", "ended"].includes(s) ? "gray" : "amber") as "green" | "red" | "gray" | "amber";
 const link = "text-[#3b4a7a] underline";
@@ -54,10 +54,10 @@ function Wa({ a, wa }: { a: Row; wa?: WaInfo }) {
 
 export default function ApplicantTable({ rows, wa }: { rows: Row[]; wa?: WaInfo }) {
   return (
-    <Table head={["الصورة", "الهوية", "الاسم", "الجوال", "الجنسية", "المهنة", "النوع", "الوظيفة", "الملف", "الحالة", "إجراء", "واتساب"]} rows={rows.map((a) => [
-      <Thumb key="ph" url={a.photoUrl} alt="الصورة الشخصية" />, <Thumb key="id" url={a.idPhotoUrl} alt="صورة الهوية" />,
+    <Table compact head={["الصورة", "الهوية", "الاسم", "الجوال", "الجنسية", "المهنة", "النوع", "الشركة / المشروع", "الملف", "الحالة", "إجراء", "واتساب"]} rows={rows.map((a) => [
+      <Thumb key="ph" small url={a.photoUrl} alt="الصورة الشخصية" />, <Thumb key="id" small url={a.idPhotoUrl} alt="صورة الهوية" />,
       <Link key="n" href={`/recruitment/applicant/${a.id}`} className={link}>{a.fullName}</Link>,
-      a.phone ?? "—", a.nationality ?? "—", a.profession ?? "—", a.kind === "guide" ? "مرشد" : "موظف", a.vacancyTitle ?? "—",
+      a.phone ?? "—", a.nationality ?? "—", a.profession ?? "—", a.kind === "guide" ? "مرشد" : "موظف", a.partnerName || a.projectName ? <span key="pp" className="whitespace-nowrap">{a.partnerName ?? "—"} / {a.projectName ?? "—"}</span> : "—",
       a.personId ? <Badge key="p" tone="green">تم إنشاؤه</Badge> : profileComplete(a) ? <Badge key="p" tone="green">مكتمل</Badge> : <Badge key="p" tone="amber">غير مكتمل</Badge>,
       <Badge key="s" tone={tone(a.status)}>{STATUS_LABEL[a.status]}{a.status === "hired" && a.employmentType ? ` - ${EMPLOYMENT_LABEL[a.employmentType]}` : ""}</Badge>,
       <Actions key="x" a={a} />, <Wa key="w" a={a} wa={wa} />,
