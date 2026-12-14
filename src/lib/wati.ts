@@ -22,3 +22,20 @@ export async function sendOtpMessage(phone: string | null | undefined, code: str
     return j?.result !== false && j?.result !== "error";
   } catch { return false; }
 }
+
+/** Approval message needs a Wati template approved by WhatsApp, with parameters "name" and "link". */
+export const watiAcceptConfigured = (env: Env = process.env) => !!(env.WATI_API_ENDPOINT && env.WATI_API_TOKEN && env.WATI_ACCEPT_TEMPLATE);
+
+export async function sendAcceptMessage(phone: string | null | undefined, name: string, link: string, env: Env = process.env, fetchImpl: typeof fetch = fetch): Promise<{ ok: true } | { ok: false; error: string }> {
+  const to = toWhatsappNumber(phone);
+  if (!watiAcceptConfigured(env) || !to) return { ok: false, error: "تعذّر الإرسال: تأكد من رقم الجوال وربط Wati" };
+  try {
+    const r = await fetchImpl(`${env.WATI_API_ENDPOINT!.replace(/\/$/, "")}/api/v1/sendTemplateMessage?whatsappNumber=${to}`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${env.WATI_API_TOKEN!.replace(/^Bearer\s+/i, "")}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ template_name: env.WATI_ACCEPT_TEMPLATE, broadcast_name: "accept", parameters: [{ name: "name", value: name }, { name: "link", value: link }] }),
+    });
+    const j = r.ok ? await r.json().catch(() => null) : null;
+    return r.ok && j?.result !== false && j?.result !== "error" ? { ok: true } : { ok: false, error: "رفض Wati الإرسال" };
+  } catch { return { ok: false, error: "تعذّر الاتصال بـ Wati" }; }
+}

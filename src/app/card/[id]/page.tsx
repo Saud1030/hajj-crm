@@ -3,14 +3,17 @@ import Link from "next/link";
 import { originFromHeaders, qrSvg } from "@/lib/cardview";
 import { getCard, getCardStaffInfo } from "@/lib/card";
 import { getSession } from "@/lib/session";
-import { STATUS_LABEL } from "@/lib/recruitment";
+import { statusLabel } from "@/lib/recruitment";
 import IdCard from "@/components/IdCard";
 import PunchButton from "@/components/PunchButton";
 import { canAccess } from "@/lib/roles";
 import CardActions from "@/components/CardActions";
 import InterviewBox from "@/components/InterviewBox";
 import { getMyInterview } from "@/lib/selfbook";
-import { selfBookAction } from "./actions";
+import { selfBookAction, identifyAction } from "./actions";
+import { cookies } from "next/headers";
+import { gateCookie, gateValid } from "@/lib/applicant-gate";
+import ActionForm from "@/components/ActionForm";
 
 export const metadata = { title: "بطاقة التعريف - مايتي هاندز", robots: { index: false } };
 export default async function CardPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ new?: string }> }) {
@@ -20,22 +23,33 @@ export default async function CardPage({ params, searchParams }: { params: Promi
   const url = `${await originFromHeaders()}/card/${id}`;
   const [qr, s] = await Promise.all([qrSvg(url), getSession()]);
   const staff = s && s.role !== "field" ? await getCardStaffInfo(id, s.companyId) : null;
-  const iv = c.valid && !c.personId ? await getMyInterview(id) : null;
+  // Before hiring, the page belongs to the applicant: they enter their ID number first. Staff skip this.
+  const unlocked = !!c.personId || !!staff || gateValid(id, (await cookies()).get(gateCookie(id))?.value);
+  const iv = unlocked && c.valid && !c.personId ? await getMyInterview(id) : null;
   const isNew = (await searchParams).new === "1";
   const Row = ({ k, v }: { k: string; v: React.ReactNode }) => <div className="flex justify-between gap-3 border-b py-1.5 text-sm last:border-0"><span className="text-gray-500">{k}</span><span className="font-medium">{v || "—"}</span></div>;
   return (
     <main className="min-h-screen bg-[#f6f1ea] px-4 py-8 print:bg-white print:p-0">
       <div className="mx-auto grid max-w-sm gap-4 print:max-w-none">
-        {isNew && <p className="rounded-2xl bg-emerald-50 px-4 py-3 text-center text-sm text-emerald-800 print:hidden">تم استلام بياناتك. احفظ هذا الرابط لمتابعة موعد مقابلتك. تظهر بطاقتك هنا بعد اجتياز المقابلة وتوظيفك.</p>}
+        {isNew && <p className="rounded-2xl bg-emerald-50 px-4 py-3 text-center text-sm text-emerald-800 print:hidden">تم التسجيل، طلبك بانتظار الموافقة. احفظ هذا الرابط، وبعد الموافقة ادخل برقم هويتك لحجز موعد المقابلة.</p>}
         {c.personId ? (
           <>
             <div className="shadow-xl print:shadow-none rounded-3xl"><IdCard c={c} qr={qr} domId="card-face" /></div>
             <CardActions targetId="card-face" url={url} fileName={`بطاقة-${c.no}`} />
           </>
+        ) : !unlocked ? (
+          <section className="grid gap-3 rounded-3xl bg-white p-6 shadow-sm ring-1 ring-black/5">
+            <h1 className="text-center text-lg font-semibold text-[#260b14]">سجّل دخولك برقم الهوية</h1>
+            <ActionForm action={identifyAction.bind(null, id)} submitLabel="دخول" className="grid gap-3">
+              <label className="grid gap-1 text-sm"><span>رقم الهوية / الإقامة</span>
+                <input name="nationalId" required inputMode="numeric" maxLength={10} dir="ltr" className="rounded-xl border px-3 py-2" /></label>
+            </ActionForm>
+          </section>
         ) : (
           <section className="rounded-3xl bg-white p-6 text-center shadow-sm ring-1 ring-black/5">
             <h1 className="text-lg font-semibold text-[#260b14]">{c.fullName}</h1>
-            <p className="mt-2 text-sm text-gray-600">{c.valid ? `حالة طلبك: ${STATUS_LABEL[c.status] ?? c.status}` : "تم إغلاق هذا الطلب."}</p>
+            <p className="mt-2 text-sm text-gray-600">{!c.valid ? "تم إغلاق هذا الطلب." : c.status === "nominated" ? "مبروك، تم ترشيحك كمرشد" : `حالة طلبك: ${statusLabel(c.status, c.kind)}`}</p>
+            {c.status === "accepted" && c.kind === "guide" && c.fieldDate && <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm">موعد جولتك الميدانية: <b dir="ltr">{c.fieldDate}{c.fieldTime ? ` ${c.fieldTime}` : ""}</b>{c.fieldPlace ? ` · ${c.fieldPlace}` : ""}</p>}
             {c.valid && <p className="mt-2 text-xs text-gray-500">تظهر بطاقتك هنا بعد اجتياز المقابلة وتوظيفك.</p>}
           </section>
         )}
@@ -46,7 +60,7 @@ export default async function CardPage({ params, searchParams }: { params: Promi
             <Row k="رقم الهوية" v={<span dir="ltr">{staff.nationalId}</span>} />
             <Row k="الجوال" v={staff.phone ? <span dir="ltr">{staff.phone}</span> : ""} />
             <Row k="الجنسية" v={staff.nationality} />
-            <Row k="الحالة" v={STATUS_LABEL[staff.status]} />
+            <Row k="الحالة" v={statusLabel(staff.status, c.kind)} />
             <Row k="تاريخ التسجيل" v={new Date(staff.createdAt).toLocaleDateString("en-GB")} />
             {staff.personId && canAccess(s!.role, "attendance", "w") && <PunchButton cardId={id} />}
             <div className="pt-2 text-sm"><Link href={`/recruitment/applicant/${id}`} className="text-[#3b4a7a] underline">فتح ملف المرشح</Link>{staff.personId && <> · <Link href={`/people/${staff.personId}`} className="text-[#3b4a7a] underline">ملف الموظف</Link></>}</div>

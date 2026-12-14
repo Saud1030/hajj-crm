@@ -15,7 +15,7 @@ const UUID = /^[0-9a-f-]{36}$/i;
 const err = (error: string) => ({ ok: false as const, error });
 const blank = (v?: string) => (v && v.trim() ? v.trim() : null);
 type Kind = "employee" | "guide";
-type Status = "new" | "selected" | "interviewed" | "accepted" | "rejected" | "hired" | "terminated" | "resigned" | "ended";
+type Status = "new" | "selected" | "interviewed" | "accepted" | "nominated" | "rejected" | "hired" | "terminated" | "resigned" | "ended";
 
 async function vacancyOk(companyId: string, vacancyId: string) {
   if (!UUID.test(vacancyId)) return null;
@@ -67,7 +67,7 @@ export async function listApplicants() {
   return db.select({
     id: applicants.id, fullName: applicants.fullName, phone: applicants.phone, kind: applicants.kind, status: applicants.status, personId: applicants.personId,
     nationalId: applicants.nationalId, nationality: applicants.nationality, city: applicants.city, profession: applicants.profession, birthDate: applicants.birthDate, idExpiry: applicants.idExpiry, photoUrl: applicants.photoUrl, idPhotoUrl: applicants.idPhotoUrl, vacancyId: applicants.vacancyId,
-    employmentType: applicants.employmentType, partnerCompanyId: applicants.partnerCompanyId, projectId: applicants.projectId, projectName: projects.name, endDate: applicants.endDate, createdAt: applicants.createdAt,
+    employmentType: applicants.employmentType, fieldDate: applicants.fieldDate, fieldTime: applicants.fieldTime, fieldPlace: applicants.fieldPlace, partnerCompanyId: applicants.partnerCompanyId, projectId: applicants.projectId, projectName: projects.name, endDate: applicants.endDate, createdAt: applicants.createdAt,
     vacancyTitle: vacancies.title, partnerName: partnerCompanies.name,
   }).from(applicants)
     .leftJoin(vacancies, eq(vacancies.id, applicants.vacancyId))
@@ -96,17 +96,39 @@ export async function selectForInterview(id: string) {
 }
 export async function setApplicantStatus(id: string, status: "accepted" | "rejected") {
   const s = await requireAccess("recruitment", "w");
-  const ok = await move(s.companyId, id, ["new", "selected", "interviewed"], status);
+  const a = await getApplicant(s.companyId, id);
+  const from: Status[] = status === "rejected" && a?.kind === "guide" ? ["new", "selected", "interviewed", "accepted", "nominated"] : ["new", "selected", "interviewed"];
+  const ok = await move(s.companyId, id, from, status);
   if (ok) await autoNotify(s.companyId, id, status);
   revalidatePath("/recruitment");
   return ok ? { ok: true as const } : err("لا يمكن تغيير حالة هذا المتقدم");
+}
+/** Sets or moves the field tour of an accepted guide. */
+export async function setFieldTour(id: string, i: { date: string; time?: string; place?: string }, today = todayInRiyadh()) {
+  const s = await requireAccess("recruitment", "w");
+  const a = await getApplicant(s.companyId, id);
+  if (!a || a.kind !== "guide" || a.status !== "accepted") return err("الجولة للمرشح المقبول كمرشد فقط");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(i.date ?? "")) return err("حدد تاريخ الجولة");
+  if (i.date < today) return err("التاريخ قديم");
+  await db.update(applicants).set({ fieldDate: i.date, fieldTime: blank(i.time), fieldPlace: blank(i.place) }).where(and(eq(applicants.id, id), eq(applicants.companyId, s.companyId)));
+  revalidatePath("/recruitment");
+  return { ok: true as const };
+}
+/** The guide is back from the field tour: nominate them. */
+export async function nominate(id: string) {
+  const s = await requireAccess("recruitment", "w");
+  const a = await getApplicant(s.companyId, id);
+  if (!a || a.kind !== "guide" || !a.fieldDate) return err("حدد موعد الجولة أولاً");
+  const ok = await move(s.companyId, id, ["accepted"], "nominated");
+  revalidatePath("/recruitment");
+  return ok ? { ok: true as const } : err("لا يمكن ترشيح هذا المتقدم");
 }
 /** Turns an accepted applicant into a person on the chosen employment basis. */
 export async function convertApplicant(id: string, nationalId?: string, employmentType: "permanent" | "temporary" | "contract" = "permanent") {
   const s = await requireAccess("recruitment", "w");
   const a = await getApplicant(s.companyId, id);
   if (!a) return err("المتقدم غير موجود");
-  if (a.status !== "accepted") return err("يجب قبول المتقدم أولاً");
+  if (a.status !== "accepted" && a.status !== "nominated") return err("يجب قبول المتقدم أولاً");
   if (a.personId) return err("تم تحويله مسبقاً");
   if (!["permanent", "temporary", "contract"].includes(employmentType)) return err("نوع التوظيف غير صحيح");
   const nid = normalizeDigits(nationalId ?? "") || a.nationalId || "";
@@ -179,6 +201,10 @@ export async function assignPartnerAction(_p: FormState, fd: FormData): Promise<
   if (r.ok) revalidatePath("/recruitment");
   return r;
 }
+export async function fieldTourAction(id: string, _p: FormState, fd: FormData): Promise<FormState> {
+  return setFieldTour(id, { date: str(fd, "date"), time: str(fd, "time"), place: str(fd, "place") });
+}
+export async function nominateForm(id: string) { await nominate(id); }
 export async function selectForm(id: string) { await selectForInterview(id); }
 export async function decideForm(id: string, status: "accepted" | "rejected") { await setApplicantStatus(id, status); }
 export async function separateForm(id: string, kind: "terminated" | "resigned" | "ended") { await separate(id, kind); }

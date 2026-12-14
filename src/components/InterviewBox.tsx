@@ -25,8 +25,6 @@ export default function InterviewBox({ data, action }: { data: MyInterview; acti
                 <option value="">— اختر —</option>
                 {data.slots.map((s) => <option key={s.id} value={s.id}>{day(s.date)} · {s.start}–{s.end}{s.location ? ` · ${s.location}` : ""}</option>)}
               </select></label>
-            <label className="grid gap-1 text-sm"><span>آخر 4 أرقام من جوالك (للتأكد)</span>
-              <input name="last4" required inputMode="numeric" maxLength={4} dir="ltr" className="rounded-xl border px-3 py-2" /></label>
           </ActionForm>
         ) : <button type="button" onClick={() => setOpen(true)} className="rounded-xl bg-[#fc950a] px-4 py-2 text-sm font-medium text-white">{a ? "تغيير الموعد" : "احجز موعداً"}</button>
       ) : <p className="text-xs text-gray-500">ما فيه مواعيد متاحة حالياً.</p>)}

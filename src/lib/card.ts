@@ -9,7 +9,7 @@ const DEAD = ["rejected", "terminated", "resigned", "ended"] as const;
 /** Public, minimal card data (no ID number, no phone). The unguessable id in the link is the access key. */
 export async function getCard(id: string) {
   if (!UUID.test(id)) return null;
-  const [a] = await db.select({ id: applicants.id, fullName: applicants.fullName, kind: applicants.kind, profession: applicants.profession, status: applicants.status, photoUrl: applicants.photoUrl, createdAt: applicants.createdAt, companyId: applicants.companyId, personId: applicants.personId })
+  const [a] = await db.select({ id: applicants.id, fullName: applicants.fullName, kind: applicants.kind, profession: applicants.profession, status: applicants.status, photoUrl: applicants.photoUrl, createdAt: applicants.createdAt, companyId: applicants.companyId, personId: applicants.personId, fieldDate: applicants.fieldDate, fieldTime: applicants.fieldTime, fieldPlace: applicants.fieldPlace })
     .from(applicants).where(eq(applicants.id, id));
   if (!a) return null;
   const [x] = a.personId ? await cardExtras(a.companyId, [a.personId]) : [];

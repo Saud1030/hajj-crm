@@ -1,6 +1,7 @@
 import { and, eq, desc, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { applicants, interviewAppointments, interviewSlots, settings, whatsappLog, partnerCompanies, projectAssignments } from "@/db/schema";
+import { sendAcceptMessage, watiAcceptConfigured } from "./wati";
 import { WA_DEFAULTS, WA_EVENTS, fillTemplate, sendCloud, type WaEvent } from "./whatsapp";
 
 export type WaMode = "auto" | "manual";
@@ -32,14 +33,15 @@ export async function sendNow(companyId: string, applicantId: string, event: WaE
   try {
     const m = await composeMessage(companyId, applicantId, event);
     if (!m) return { ok: false as const, error: "المتقدم غير موجود" };
-    const r = await sendCloud(m.phone, m.body);
+    const v = event === "selected" && watiAcceptConfigured() ? await varsFor(companyId, applicantId) : null;
+    const r = v ? await sendAcceptMessage(m.phone, v.vars.name, v.vars.link) : await sendCloud(m.phone, m.body);
     await db.insert(whatsappLog).values({ companyId, applicantId, phone: m.phone, event, body: m.body, mode: "auto", status: r.ok ? "sent" : "failed", error: r.ok ? null : r.error });
     return r;
   } catch { return { ok: false as const, error: "حدث خطأ أثناء الإرسال" }; }
 }
 /** Called after status changes: sends only when the company chose automatic mode. */
 export async function autoNotify(companyId: string, applicantId: string, event: WaEvent) {
-  try { if ((await loadWa(companyId)).mode === "auto") await sendNow(companyId, applicantId, event); } catch {}
+  try { if ((event === "selected" && watiAcceptConfigured()) || (await loadWa(companyId)).mode === "auto") await sendNow(companyId, applicantId, event); } catch {}
 }
 const UUID = /^[0-9a-f-]{36}$/i;
 /** Recent messages, optionally limited to applicants of one partner company and/or assigned to one project. */

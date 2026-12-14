@@ -14,13 +14,13 @@ const parseCap = (v: string) => { const n = Number(normalizeDigits(v)); return N
 export async function listLinks() {
   const s = await requireAccess("recruitment", "r");
   return db.select({ id: registrationLinks.id, token: registrationLinks.token, capacity: registrationLinks.capacity, used: registrationLinks.used, active: registrationLinks.active,
-    partnerCompanyId: registrationLinks.partnerCompanyId, projectId: registrationLinks.projectId, createdAt: registrationLinks.createdAt, partnerName: partnerCompanies.name, projectName: projects.name })
+    kind: registrationLinks.kind, partnerCompanyId: registrationLinks.partnerCompanyId, projectId: registrationLinks.projectId, createdAt: registrationLinks.createdAt, partnerName: partnerCompanies.name, projectName: projects.name })
     .from(registrationLinks).leftJoin(partnerCompanies, eq(partnerCompanies.id, registrationLinks.partnerCompanyId)).leftJoin(projects, eq(projects.id, registrationLinks.projectId))
     .where(eq(registrationLinks.companyId, s.companyId)).orderBy(desc(registrationLinks.createdAt));
 }
 
 /** Creates a new link and switches off any older active one, so only one link is live at a time. */
-export async function createLink(capacity: number, partnerCompanyId?: string, projectId?: string) {
+export async function createLink(capacity: number, partnerCompanyId?: string, projectId?: string, kind: "employee" | "guide" = "employee") {
   const s = await requireAccess("recruitment", "w");
   if (!Number.isInteger(capacity) || capacity < 1) return err("العدد غير صالح");
   const ID = /^[0-9a-f-]{36}$/i;
@@ -32,9 +32,9 @@ export async function createLink(capacity: number, partnerCompanyId?: string, pr
   if (!pj) return err("المشروع غير موجود");
   if (pj.pc && pj.pc !== partnerCompanyId) return err("هذا المشروع تابع لشركة أخرى");
   // One live link per company + project; other projects keep their own links.
-  await db.update(registrationLinks).set({ active: false }).where(and(eq(registrationLinks.companyId, s.companyId), eq(registrationLinks.active, true), eq(registrationLinks.partnerCompanyId, partnerCompanyId), eq(registrationLinks.projectId, projectId)));
+  await db.update(registrationLinks).set({ active: false }).where(and(eq(registrationLinks.companyId, s.companyId), eq(registrationLinks.active, true), eq(registrationLinks.partnerCompanyId, partnerCompanyId), eq(registrationLinks.projectId, projectId), eq(registrationLinks.kind, kind)));
   const token = randomBytes(12).toString("base64url");
-  await db.insert(registrationLinks).values({ companyId: s.companyId, token, capacity, partnerCompanyId, projectId });
+  await db.insert(registrationLinks).values({ companyId: s.companyId, token, capacity, partnerCompanyId, projectId, kind });
   return { ok: true as const, token };
 }
 
@@ -42,7 +42,7 @@ export async function setLinkActive(id: string, active: boolean) {
   const s = await requireAccess("recruitment", "w");
   if (active) {
     const [l] = await db.select().from(registrationLinks).where(and(eq(registrationLinks.id, id), eq(registrationLinks.companyId, s.companyId)));
-    if (l) await db.update(registrationLinks).set({ active: false }).where(and(eq(registrationLinks.companyId, s.companyId), eq(registrationLinks.active, true),
+    if (l) await db.update(registrationLinks).set({ active: false }).where(and(eq(registrationLinks.companyId, s.companyId), eq(registrationLinks.active, true), eq(registrationLinks.kind, l.kind),
       l.partnerCompanyId ? eq(registrationLinks.partnerCompanyId, l.partnerCompanyId) : isNull(registrationLinks.partnerCompanyId),
       l.projectId ? eq(registrationLinks.projectId, l.projectId) : isNull(registrationLinks.projectId)));
   }
@@ -62,7 +62,7 @@ export async function setLinkCapacity(id: string, capacity: number) {
 export async function createLinkAction(_p: FormState, fd: FormData): Promise<FormState> {
   const n = parseCap(String(fd.get("capacity") ?? ""));
   if (!n) return err("أدخل عدداً صحيحاً");
-  const r = await createLink(n, String(fd.get("partnerCompanyId") ?? ""), String(fd.get("projectId") ?? ""));
+  const r = await createLink(n, String(fd.get("partnerCompanyId") ?? ""), String(fd.get("projectId") ?? ""), fd.get("kind") === "guide" ? "guide" : "employee");
   if (r.ok) revalidatePath("/recruitment/link");
   return r;
 }

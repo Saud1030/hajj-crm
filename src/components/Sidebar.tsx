@@ -23,6 +23,8 @@ export const MENU: { label: string; href?: string; children?: { label: string; h
     { label: "المرشحون المتقدمون", href: "/recruitment/view/applicants" },
     { label: "اختر للمقابلة", href: "/recruitment/view/selected" },
     { label: "تم إجراء مقابلة", href: "/recruitment/view/interviewed" },
+    { label: "بانتظار جولة ميدانية", href: "/recruitment/view/field-tour" },
+    { label: "المرشحون كمرشدين", href: "/recruitment/view/nominated" },
     { label: "موظف دائم", href: "/recruitment/view/permanent" },
     { label: "موظف مؤقت", href: "/recruitment/view/temporary" },
     { label: "موظف على أساس العقد", href: "/recruitment/view/contract" },

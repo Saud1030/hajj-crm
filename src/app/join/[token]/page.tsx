@@ -25,7 +25,7 @@ export default async function JoinPage({ params }: { params: Promise<{ token: st
       <header className="relative overflow-hidden bg-[#260b14] px-5 pb-14 pt-5 text-center text-white" style={{ backgroundImage: PATTERN }}>
         <div className="absolute inset-x-0 bottom-0 h-1 bg-gradient-to-l from-transparent via-[#fc950a] to-transparent" />
         <div className="mx-auto flex max-w-lg justify-end"><LangToggle lang={lang} className="bg-white/10 text-white" /></div>
-        <h1 className="mt-4 text-2xl font-semibold">أهلاً بك في موسم الحج</h1>
+        <h1 className="mt-4 text-2xl font-semibold">{link?.kind === "guide" ? "تسجيل المرشدين" : "أهلاً بك في موسم الحج"}</h1>
         <p className="mt-1 text-sm text-white/75">سجّل بياناتك للانضمام إلى فريق مايتي هاندز</p>
       </header>
 
@@ -38,7 +38,7 @@ export default async function JoinPage({ params }: { params: Promise<{ token: st
             </div>
           ) : (
             <JoinForm action={joinAction.bind(null, token)} submitLabel="إرسال">
-              <Step n={1} title="صوّر هويتك"><IdScanner card uploadEndpoint={endpoint} /></Step>
+              <Step n={1} title="أرفق الإقامة أو الهوية"><IdScanner card uploadEndpoint={endpoint} /></Step>
               <Step n={2} title="بيانات الهوية (تتعبّى تلقائياً)">
                 <JField label="الاسم الكامل" name="fullName" required />
                 <JField label="رقم الهوية" name="nationalId" required inputMode="numeric" />
