@@ -11,6 +11,11 @@ export const WA_EVENTS: { key: WaEvent; label: string; text: string }[] = [
 export const WA_DEFAULTS = Object.fromEntries(WA_EVENTS.map((e) => [e.key, e.text])) as Record<WaEvent, string>;
 export const statusEvent = (status: string): WaEvent => (status === "selected" ? "selected" : status === "accepted" ? "accepted" : status === "rejected" ? "rejected" : "general");
 
+/** Interview messages carry the interview questions as a numbered list. */
+export function withQuestions(body: string, event: WaEvent, questions: string[]): string {
+  if ((event !== "selected" && event !== "appointment") || !questions.length) return body;
+  return `${body}\n\nأسئلة المقابلة:\n${questions.map((q, i) => `${i + 1}. ${q}`).join("\n")}`;
+}
 export type WaVars = { name?: string; date?: string; time?: string; place?: string; link?: string };
 export function fillTemplate(text: string, v: WaVars): string {
   return text.replaceAll("{الاسم}", v.name ?? "").replaceAll("{التاريخ}", v.date ?? "").replaceAll("{الوقت}", v.time ?? "")

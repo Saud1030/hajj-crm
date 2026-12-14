@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { requireAccess } from "@/lib/guard";
-import { loadWa, saveSetting, sendNow, recentLog } from "@/lib/wa-notify";
+import { loadWa, saveSetting, sendNow, recentLog, interviewQuestionTexts } from "@/lib/wa-notify";
 import { WA_EVENTS, cloudConfigured, statusEvent } from "@/lib/whatsapp";
 import { db } from "@/db";
 import { applicants, whatsappLog } from "@/db/schema";
@@ -10,7 +10,7 @@ import type { FormState } from "@/components/ActionForm";
 
 export async function getWaConfig() {
   const s = await requireAccess("recruitment", "r");
-  return { ...(await loadWa(s.companyId)), configured: cloudConfigured() };
+  return { ...(await loadWa(s.companyId)), configured: cloudConfigured(), questions: await interviewQuestionTexts(s.companyId) };
 }
 export async function getWaLog(f: { partnerCompanyId?: string; projectId?: string } = {}) {
   const s = await requireAccess("recruitment", "r");

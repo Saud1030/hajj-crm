@@ -6,7 +6,7 @@ import ActionForm from "@/components/ActionForm";
 import { statusLabel, missingFields, EMPLOYMENT_LABEL } from "@/lib/recruitment";
 import { selectForm, decideForm, separateForm, convertApplicantAction, fieldTourAction, nominateForm } from "./actions";
 import { sendWaForm } from "./whatsapp";
-import { fillTemplate, statusEvent, waLink, type WaEvent } from "@/lib/whatsapp";
+import { fillTemplate, withQuestions, statusEvent, waLink, type WaEvent } from "@/lib/whatsapp";
 
 type Row = {
   id: string; fullName: string; phone: string | null; kind: "employee" | "guide"; status: string; personId: string | null;
@@ -57,10 +57,11 @@ function Actions({ a }: { a: Row }) {
   return <span className="text-gray-400">—</span>;
 }
 
-export type WaInfo = { templates: Record<WaEvent, string>; configured: boolean };
+export type WaInfo = { templates: Record<WaEvent, string>; configured: boolean; questions?: string[] };
 function Wa({ a, wa }: { a: Row; wa?: WaInfo }) {
   if (!wa) return null;
-  const href = waLink(a.phone, fillTemplate(wa.templates[statusEvent(a.status)], { name: a.fullName, link: `${process.env.APP_URL || "https://hajj-crm.vercel.app"}/card/${a.id}` }));
+  const ev = statusEvent(a.status);
+  const href = waLink(a.phone, withQuestions(fillTemplate(wa.templates[ev], { name: a.fullName, link: `${process.env.APP_URL || "https://hajj-crm.vercel.app"}/card/${a.id}` }), ev, wa.questions ?? []));
   if (!href) return <span className="text-gray-400">—</span>;
   return (
     <div className="flex flex-wrap gap-3">
