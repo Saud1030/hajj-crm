@@ -13,7 +13,9 @@ export default function OtpForm() {
       {code ? (
         <>
           <input type="hidden" name="nationalId" value={state.nationalId} />
-          <p className="text-center text-sm text-gray-600">لو رقم الهوية مسجّل، بيوصلك رمز على واتساب رقم جوالك.</p>
+          {state.demoCode
+            ? <p className="rounded-lg bg-amber-50 px-3 py-2 text-center text-sm text-amber-800">وضع تجريبي، رمزك: <b dir="ltr">{state.demoCode}</b></p>
+            : <p className="text-center text-sm text-gray-600">لو رقم الهوية مسجّل، بيوصلك رمز على واتساب رقم جوالك.</p>}
           <label className="grid gap-1 text-sm">رمز التحقق<input key="code" name="code" inputMode="numeric" autoComplete="one-time-code" required className={input} dir="ltr" /></label>
         </>
       ) : (

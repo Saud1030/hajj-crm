@@ -5,6 +5,7 @@ import { applicants, otpCodes } from "@/db/schema";
 import { normalizeDigits } from "./normalize";
 import { allowAttempt, TOO_MANY } from "./ratelimit";
 import { sendOtpMessage } from "./wati";
+import { DEMO_APPLICANT_ID, DEMO_NATIONAL_ID } from "./demo";
 
 const err = (error: string) => ({ ok: false as const, error });
 const BAD_CODE = "الرمز غير صحيح أو انتهت صلاحيته";
@@ -21,15 +22,17 @@ async function latestApplicant(nationalId: string) {
 export async function requestOtp(rawId: string, ip: string, send: (phone: string | null, code: string) => Promise<boolean> = sendOtpMessage, now = new Date()) {
   const nationalId = normalizeDigits(rawId ?? "");
   if (!/^\d{10}$/.test(nationalId)) return err("أدخل رقم هوية من 10 أرقام");
-  if (!(await allowAttempt(`otp-ip:${ip}`, 10, 15, now)) || !(await allowAttempt(`otp:${nationalId}`, 3, 15, now))) return err(TOO_MANY);
+  if (!(await allowAttempt(`otp-ip:${ip}`, 10, 15, now)) || !(await allowAttempt(`otp:${nationalId}`, nationalId === DEMO_NATIONAL_ID ? 20 : 3, 15, now))) return err(TOO_MANY);
   const a = await latestApplicant(nationalId);
+  let demoCode: string | undefined;
   if (a?.phone) {
     const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
     await db.delete(otpCodes).where(eq(otpCodes.applicantId, a.id));
     await db.insert(otpCodes).values({ companyId: a.companyId, applicantId: a.id, codeHash: hash(a.id, code), expiresAt: new Date(now.getTime() + 5 * 60_000) });
-    await send(a.phone, code);
+    if (a.id === DEMO_APPLICANT_ID) demoCode = code;
+    else await send(a.phone, code);
   }
-  return { ok: true as const };
+  return { ok: true as const, demoCode };
 }
 
 /** Checks a code (5 tries, 5 minutes, single use) and returns the applicant it belongs to. */

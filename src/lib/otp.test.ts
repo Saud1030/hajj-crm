@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { applicants, otpCodes } from "@/db/schema";
 import { requestOtp, verifyOtp } from "./otp";
 import { sendOtpMessage, watiOtpConfigured } from "./wati";
+import { DEMO_APPLICANT_ID, DEMO_NATIONAL_ID } from "./demo";
 
 let id: string, sent: string[] = [];
 const send = async (_p: string | null, code: string) => { sent.push(code); return true; };
@@ -35,6 +36,20 @@ describe("applicant one-time code", () => {
     expect(sent.length).toBe(n);
     for (let i = 0; i < 3; i++) await requestOtp("1000000008", "d", send, at(120));
     expect((await requestOtp("1000000008", "d", send, at(121))).ok).toBe(false);
+  });
+});
+
+describe("demo applicant", () => {
+  it("shows the code on screen for the demo record only, without sending", async () => {
+    const [c] = await db.select().from(applicants);
+    await db.insert(applicants).values({ id: DEMO_APPLICANT_ID, companyId: c.companyId, fullName: "تجريبي", kind: "guide", nationalId: DEMO_NATIONAL_ID, phone: "0500000000" });
+    const n = sent.length;
+    const r = await requestOtp(DEMO_NATIONAL_ID, "demo", send, at(200));
+    if (!r.ok) throw new Error();
+    expect(sent.length).toBe(n);
+    expect(await verifyOtp(DEMO_NATIONAL_ID, r.demoCode!, at(201))).toEqual({ ok: true, applicantId: DEMO_APPLICANT_ID });
+    const real = await requestOtp("1000000008", "demo", send, at(230));
+    expect(real.ok && real.demoCode).toBeFalsy();
   });
 });
 
