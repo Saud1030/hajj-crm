@@ -56,7 +56,7 @@ export async function registerViaLink(token: string, i: JoinInput) {
   try {
     const [row] = await db.insert(applicants).values({
       companyId: link.companyId, fullName, kind: i.kind === "guide" ? "guide" : "employee",
-      phone, nationalId, nationality: blank(i.nationality), profession: blank(i.profession), birthDate: isoDate(i.birthDate), idExpiry: isoDate(i.idExpiry), notes: "سجّل عبر رابط التسجيل", photoUrl, idPhotoUrl,
+      phone, nationalId, nationality: blank(i.nationality), profession: blank(i.profession), birthDate: isoDate(i.birthDate), idExpiry: isoDate(i.idExpiry), notes: "سجّل عبر رابط التسجيل", partnerCompanyId: link.partnerCompanyId, projectId: link.projectId, photoUrl, idPhotoUrl,
     }).returning({ id: applicants.id });
     cardId = row.id;
   } catch {

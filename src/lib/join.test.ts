@@ -3,11 +3,15 @@ import { eq } from "drizzle-orm";
 import { makeTestDb, seedCompany } from "./testdb";
 import { setSessionOverride } from "./session";
 import { db } from "@/db";
-import { applicants, registrationLinks } from "@/db/schema";
+import { applicants, registrationLinks, partnerCompanies, projects, projectAssignments } from "@/db/schema";
+import { setApplicantStatus, convertApplicant } from "@/app/(app)/recruitment/actions";
 import { registerViaLink, linkByToken } from "./join";
 import { createLink, setLinkActive, setLinkCapacity, listLinks } from "@/app/(app)/recruitment/link/actions";
 
 let a: string; let b: string;
+const pairs: Record<string, [string, string]> = {};
+const pairOf = async (cid: string) => (pairs[cid] ??= [(await db.insert(partnerCompanies).values({ companyId: cid, name: "ش" }).returning({ id: partnerCompanies.id }))[0].id, (await db.insert(projects).values({ companyId: cid, name: "م" }).returning({ id: projects.id }))[0].id]);
+const mkLink = async (n: number, cid = a) => { const [pc, pj] = await pairOf(cid); return createLink(n, pc, pj); };
 const s = (companyId: string) => ({ userId: "00000000-0000-0000-0000-000000000001", companyId, role: "admin" as const, name: "t" });
 const ph = (cid: string, k: string) => `/api/file?p=${encodeURIComponent(`${cid}/join/${k}.jpg`)}`;
 const person = (n: number, cid = a) => ({ photoUrl: ph(cid, "p" + n), idPhotoUrl: ph(cid, "i" + n), fullName: `مرشح ${n}`, phone: "05000000" + String(n).padStart(2, "0"), kind: "employee" as const, nationalId: "1" + String(n).padStart(9, "0") });
@@ -17,7 +21,7 @@ afterEach(() => setSessionOverride(undefined));
 describe("capacity-limited registration link", () => {
   it("stores nationality and profession and lists photos for the control panel", async () => {
     setSessionOverride(s(a));
-    const r = await createLink(3); if (!r.ok) throw new Error();
+    const r = await mkLink(3); if (!r.ok) throw new Error();
     expect((await registerViaLink(r.token, { ...person(60), fullName: "سعد", nationality: "ميانمار", profession: "سائق سيارة" })).ok).toBe(true);
     const { listApplicants } = await import("@/app/(app)/recruitment/actions");
     const row = (await listApplicants()).find((x) => x.nationalId === person(60).nationalId)!;
@@ -25,7 +29,7 @@ describe("capacity-limited registration link", () => {
   });
   it("accepts registrations until capacity, then closes", async () => {
     setSessionOverride(s(a));
-    const r = await createLink(2); if (!r.ok) throw new Error();
+    const r = await mkLink(2); if (!r.ok) throw new Error();
     expect((await registerViaLink(r.token, person(1))).ok).toBe(true);
     expect((await registerViaLink(r.token, person(2))).ok).toBe(true);
     const third = await registerViaLink(r.token, person(3));
@@ -38,7 +42,7 @@ describe("capacity-limited registration link", () => {
 
   it("requires both photos and only accepts this company's uploaded files", async () => {
     setSessionOverride(s(a));
-    const r = await createLink(5); if (!r.ok) throw new Error();
+    const r = await mkLink(5); if (!r.ok) throw new Error();
     expect((await registerViaLink(r.token, { ...person(40), photoUrl: "" })).ok).toBe(false);
     expect((await registerViaLink(r.token, { ...person(41), idPhotoUrl: undefined })).ok).toBe(false);
     expect((await registerViaLink(r.token, { ...person(42), photoUrl: "https://evil.example/x.jpg" })).ok).toBe(false);
@@ -53,7 +57,7 @@ describe("capacity-limited registration link", () => {
 
   it("never exceeds capacity under concurrent submits", async () => {
     setSessionOverride(s(a));
-    const r = await createLink(3); if (!r.ok) throw new Error();
+    const r = await mkLink(3); if (!r.ok) throw new Error();
     const res = await Promise.all([10, 11, 12, 13, 14, 15].map((n) => registerViaLink(r.token, person(n))));
     expect(res.filter((x) => x.ok)).toHaveLength(3);
     expect((await linkByToken(r.token))!.used).toBe(3);
@@ -61,7 +65,7 @@ describe("capacity-limited registration link", () => {
 
   it("rejects duplicates, missing fields, unknown and stopped links", async () => {
     setSessionOverride(s(a));
-    const r = await createLink(5); if (!r.ok) throw new Error();
+    const r = await mkLink(5); if (!r.ok) throw new Error();
     expect((await registerViaLink(r.token, person(20))).ok).toBe(true);
     expect((await registerViaLink(r.token, person(20))).ok).toBe(false);
     expect((await registerViaLink(r.token, { ...person(21), phone: "" })).ok).toBe(false);
@@ -75,9 +79,9 @@ describe("capacity-limited registration link", () => {
 
   it("a new link stops the old one; capacity cannot drop below used; tenants are isolated", async () => {
     setSessionOverride(s(a));
-    const r1 = await createLink(2); if (!r1.ok) throw new Error();
+    const r1 = await mkLink(2); if (!r1.ok) throw new Error();
     await registerViaLink(r1.token, person(30));
-    const r2 = await createLink(2); if (!r2.ok) throw new Error();
+    const r2 = await mkLink(2); if (!r2.ok) throw new Error();
     expect((await registerViaLink(r1.token, person(31))).ok).toBe(false);
     const l1 = (await linkByToken(r1.token))!;
     expect((await setLinkCapacity(l1.id, 0)).ok).toBe(false);
@@ -86,7 +90,7 @@ describe("capacity-limited registration link", () => {
     expect((await listLinks()).find((l) => l.token === r2.token)).toBeUndefined();
     expect((await setLinkCapacity(l1.id, 9)).ok).toBe(false);
     // same national id in another company is not a duplicate
-    const rb = await createLink(1); if (!rb.ok) throw new Error();
+    const rb = await mkLink(1, b); if (!rb.ok) throw new Error();
     expect((await registerViaLink(rb.token, person(30, b))).ok).toBe(true);
   });
 });
@@ -95,7 +99,7 @@ import { getCard, cardNo } from "./card";
 describe("auto-issued card", () => {
   it("registration returns a card id; public card data has no ID number or phone and goes invalid when ended", async () => {
     setSessionOverride(s(a));
-    const r = await createLink(1); if (!r.ok) throw new Error();
+    const r = await mkLink(1); if (!r.ok) throw new Error();
     const reg = await registerViaLink(r.token, { ...person(70), fullName: "صاحب بطاقة", profession: "مرشد" });
     if (!reg.ok) throw new Error(reg.error);
     const c = await getCard(reg.cardId);
@@ -118,4 +122,28 @@ describe("MRZ dates", () => {
     expect(mergeIdText([{ eng: "8505123M3207152SAU", ara: "" }]).birthDate).toBe("1985-05-12");
   });
   it("ignores impossible dates", () => { expect(parseMrz("8513993M3207152SAU").birthDate).toBeNull(); });
+  it("link needs company and project, and carries them to the applicant", async () => {
+    setSessionOverride(s(a));
+    const [pc, pj] = await pairOf(a);
+    expect((await createLink(3)).ok).toBe(false);
+    expect((await createLink(3, pc)).ok).toBe(false);
+    expect((await createLink(3, pc, "00000000-0000-0000-0000-0000000000aa")).ok).toBe(false);
+    const [pc2] = await db.insert(partnerCompanies).values({ companyId: a, name: "ش٢" }).returning({ id: partnerCompanies.id });
+    const [pjOwned] = await db.insert(projects).values({ companyId: a, name: "م٢", partnerCompanyId: pc2.id }).returning({ id: projects.id });
+    expect((await createLink(3, pc, pjOwned.id)).ok).toBe(false); // project belongs to another company
+    const other = await createLink(3, pc2.id, pjOwned.id); if (!other.ok) throw new Error();
+    const mine = await createLink(3, pc, pj); if (!mine.ok) throw new Error();
+    // a link for a different project stays live
+    expect((await linkByToken(other.token))!.active).toBe(true);
+    const r = await registerViaLink(mine.token, person(77));
+    expect(r.ok).toBe(true);
+    const [row] = await db.select().from(applicants).where(eq(applicants.nationalId, person(77).nationalId));
+    expect(row.partnerCompanyId).toBe(pc);
+    expect(row.projectId).toBe(pj);
+    // on hire the project assignment follows
+    expect((await setApplicantStatus(row.id, "accepted")).ok).toBe(true);
+    const h = await convertApplicant(row.id); if (!h.ok) throw new Error(JSON.stringify(h));
+    const asg = await db.select().from(projectAssignments).where(eq(projectAssignments.personId, h.personId));
+    expect(asg.map((x) => x.projectId)).toEqual([pj]);
+  });
 });

@@ -26,9 +26,19 @@ export default async function CardPage({ params, searchParams }: { params: Promi
   return (
     <main className="min-h-screen bg-[#f6f1ea] px-4 py-8 print:bg-white print:p-0">
       <div className="mx-auto grid max-w-sm gap-4 print:max-w-none">
-        {isNew && <p className="rounded-2xl bg-emerald-50 px-4 py-3 text-center text-sm text-emerald-800 print:hidden">تم استلام بياناتك وإصدار بطاقتك. احفظها كصورة أو شاركها على واتساب.</p>}
-        <div className="shadow-xl print:shadow-none rounded-3xl"><IdCard c={c} qr={qr} domId="card-face" /></div>
-        <CardActions targetId="card-face" url={url} fileName={`بطاقة-${c.no}`} />
+        {isNew && <p className="rounded-2xl bg-emerald-50 px-4 py-3 text-center text-sm text-emerald-800 print:hidden">تم استلام بياناتك. احفظ هذا الرابط لمتابعة موعد مقابلتك. تظهر بطاقتك هنا بعد اجتياز المقابلة وتوظيفك.</p>}
+        {c.personId ? (
+          <>
+            <div className="shadow-xl print:shadow-none rounded-3xl"><IdCard c={c} qr={qr} domId="card-face" /></div>
+            <CardActions targetId="card-face" url={url} fileName={`بطاقة-${c.no}`} />
+          </>
+        ) : (
+          <section className="rounded-3xl bg-white p-6 text-center shadow-sm ring-1 ring-black/5">
+            <h1 className="text-lg font-semibold text-[#260b14]">{c.fullName}</h1>
+            <p className="mt-2 text-sm text-gray-600">{c.valid ? `حالة طلبك: ${STATUS_LABEL[c.status] ?? c.status}` : "تم إغلاق هذا الطلب."}</p>
+            {c.valid && <p className="mt-2 text-xs text-gray-500">تظهر بطاقتك هنا بعد اجتياز المقابلة وتوظيفك.</p>}
+          </section>
+        )}
         {iv && (iv.appointment || iv.canChange) && <InterviewBox data={iv} action={selfBookAction.bind(null, id)} />}
         {staff && (
           <section className="grid gap-1 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-[#3b4a7a]/20 print:hidden">

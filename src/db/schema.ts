@@ -60,6 +60,7 @@ export const applicants = pgTable("applicants", {
   vacancyId: uuid("vacancy_id"),
   employmentType: text("employment_type").$type<"permanent" | "temporary" | "contract">(),
   partnerCompanyId: uuid("partner_company_id"),
+  projectId: uuid("project_id"),
   endDate: date("end_date"),
   photoUrl: text("photo_url"),
   idPhotoUrl: text("id_photo_url"),
@@ -312,6 +313,8 @@ export const registrationLinks = pgTable("registration_links", {
   capacity: integer("capacity").notNull(),
   used: integer("used").notNull().default(0),
   active: boolean("active").notNull().default(true),
+  partnerCompanyId: uuid("partner_company_id"),
+  projectId: uuid("project_id"),
   createdAt: createdAt(),
 });
 

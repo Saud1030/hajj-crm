@@ -3,7 +3,7 @@ import { autoNotify } from "@/lib/wa-notify";
 import { and, eq, desc } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
-import { applicants, vacancies, partnerCompanies, people } from "@/db/schema";
+import { applicants, vacancies, partnerCompanies, people, projectAssignments } from "@/db/schema";
 import { requireRole, requireAccess } from "@/lib/guard";
 import { normalizeDigits } from "@/lib/normalize";
 import { ownFileUrl } from "@/lib/files";
@@ -112,6 +112,7 @@ export async function convertApplicant(id: string, nationalId?: string, employme
   const r = await createPerson({ kind: a.kind, fullName: a.fullName, nationalId: nid, phone: a.phone ?? undefined, nationality: a.nationality ?? undefined, city: a.city ?? undefined, title: a.title ?? a.profession ?? undefined, notes: a.notes ?? undefined, photoUrl: a.photoUrl ?? undefined, idPhotoUrl: a.idPhotoUrl ?? undefined });
   if (!r.ok) return r;
   await db.update(applicants).set({ personId: r.id, status: "hired", employmentType, nationalId: nid }).where(eq(applicants.id, id));
+  if (a.projectId) await db.insert(projectAssignments).values({ companyId: s.companyId, projectId: a.projectId, personId: r.id }).onConflictDoNothing();
   return { ok: true as const, personId: r.id };
 }
 /** Ends employment: terminated, resigned or contract/work ended. The person file becomes inactive. */

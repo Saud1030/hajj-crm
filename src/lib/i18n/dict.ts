@@ -233,6 +233,11 @@ export const EN: Record<string, string> = {
   "كل المشاريع": "All projects",
   "تصفية": "Filter",
   "المتقدم": "Applicant",
+  "الروابط الفعّالة": "Active links",
+  "اختر الشركة": "Choose the company",
+  "اختر المشروع": "Choose the project",
+  "هذا المشروع تابع لشركة أخرى": "This project belongs to another company",
+  "تم إغلاق هذا الطلب.": "This application is closed.",
 };
 
 /** Patterns for strings built from dynamic parts. Return null for no match. */
