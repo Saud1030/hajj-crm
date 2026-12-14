@@ -4,6 +4,8 @@ import { cookies } from "next/headers";
 import { selfBook } from "@/lib/selfbook";
 import { checkIdentity, gateCookie, gateToken, gateValid } from "@/lib/applicant-gate";
 import { todayInRiyadh } from "@/lib/expiry";
+import { getSession } from "@/lib/session";
+import { getCardStaffInfo } from "@/lib/card";
 import type { FormState } from "@/components/ActionForm";
 
 export async function identifyAction(applicantId: string, _p: FormState, fd: FormData): Promise<FormState> {
@@ -14,7 +16,10 @@ export async function identifyAction(applicantId: string, _p: FormState, fd: For
   return r;
 }
 export async function selfBookAction(applicantId: string, _p: FormState, fd: FormData): Promise<FormState> {
-  if (!gateValid(applicantId, (await cookies()).get(gateCookie(applicantId))?.value)) return { ok: false, error: "أدخل رقم هويتك أولاً" };
+  // The page is open to the applicant (after entering their ID) and to staff of the same company.
+  const s = await getSession();
+  const staff = s && s.role !== "field" ? await getCardStaffInfo(applicantId, s.companyId) : null;
+  if (!staff && !gateValid(applicantId, (await cookies()).get(gateCookie(applicantId))?.value)) return { ok: false, error: "أدخل رقم هويتك أولاً" };
   const r = await selfBook(applicantId, String(fd.get("slotId") ?? ""), "", todayInRiyadh(), true);
   if (r.ok) revalidatePath(`/card/${applicantId}`);
   return r;

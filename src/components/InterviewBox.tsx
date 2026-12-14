@@ -23,7 +23,7 @@ export default function InterviewBox({ data, action }: { data: MyInterview; acti
             <label className="grid gap-1 text-sm"><span>الموعد الجديد</span>
               <select name="slotId" required className="rounded-xl border px-3 py-2">
                 <option value="">— اختر —</option>
-                {data.slots.map((s) => <option key={s.id} value={s.id}>{day(s.date)} · {s.start}–{s.end}{s.location ? ` · ${s.location}` : ""}</option>)}
+                {data.slots.map((s) => <option key={s.id} value={s.id}>{day(s.date)} · {s.start}–{s.end}</option>)}
               </select></label>
           </ActionForm>
         ) : <button type="button" onClick={() => setOpen(true)} className="rounded-xl bg-[#fc950a] px-4 py-2 text-sm font-medium text-white">{a ? "تغيير الموعد" : "احجز موعداً"}</button>
