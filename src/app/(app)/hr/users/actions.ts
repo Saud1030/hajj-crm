@@ -5,14 +5,14 @@ import { db } from "@/db";
 import { users, people, tasks } from "@/db/schema";
 import { personInCompany } from "@/lib/ownership";
 import { requireRole, requireAccess } from "@/lib/guard";
-import { ROLES, type Role } from "@/lib/roles";
+import { normalizeRoles, type Role } from "@/lib/roles";
 import { hashPassword, verifyPassword } from "@/lib/password";
 import type { FormState } from "@/components/ActionForm";
 
 export async function listUsers() {
   const s = await requireRole("admin");
   return db.select({
-    id: users.id, name: users.name, email: users.email, role: users.role, active: users.active, createdAt: users.createdAt, personId: users.personId, resetRequestedAt: users.resetRequestedAt,
+    id: users.id, name: users.name, email: users.email, role: users.role, extraRoles: users.extraRoles, active: users.active, createdAt: users.createdAt, personId: users.personId, resetRequestedAt: users.resetRequestedAt,
     personName: people.fullName, personNationalId: people.nationalId, personPhone: people.phone, personNationality: people.nationality, personTitle: people.title,
   }).from(users).leftJoin(people, eq(people.id, users.personId)).where(eq(users.companyId, s.companyId)).orderBy(users.createdAt);
 }
@@ -20,24 +20,26 @@ export async function getUser(id: string) {
   const s = await requireRole("admin");
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   const [u] = await db.select({
-    id: users.id, name: users.name, email: users.email, role: users.role, active: users.active, createdAt: users.createdAt, personId: users.personId,
+    id: users.id, name: users.name, email: users.email, role: users.role, extraRoles: users.extraRoles, active: users.active, createdAt: users.createdAt, personId: users.personId,
     personName: people.fullName, personNationalId: people.nationalId, personPhone: people.phone, personNationality: people.nationality, personTitle: people.title, personKind: people.kind,
   }).from(users).leftJoin(people, eq(people.id, users.personId)).where(and(eq(users.id, id), eq(users.companyId, s.companyId)));
   return u ?? null;
 }
-export async function createUser(input: { name: string; email: string; password: string; role: Role; personId?: string }) {
+export async function createUser(input: { name: string; email: string; password: string; role?: Role; roles?: string[]; personId?: string }) {
   const s = await requireRole("admin");
-  if (!ROLES.includes(input.role)) return { ok: false as const, error: "دور غير صحيح" };
+  const n = normalizeRoles(input.roles ?? (input.role ? [input.role] : []));
+  if (!n.ok) return { ok: false as const, error: n.error };
+  const [role, ...extra] = n.roles;
   const email = input.email.trim().toLowerCase();
   if (!email || input.password.length < 8) return { ok: false as const, error: "البريد مطلوب وكلمة المرور 8 أحرف على الأقل" };
-  if (input.role === "field" && (!input.personId || !(await personInCompany(s.companyId, input.personId)))) return { ok: false as const, error: "الحساب الميداني يحتاج شخصاً من الموظفين والمرشدين" };
+  if (role === "field" && (!input.personId || !(await personInCompany(s.companyId, input.personId)))) return { ok: false as const, error: "الحساب الميداني يحتاج شخصاً من الموظفين والمرشدين" };
   const [dup] = await db.select({ id: users.id }).from(users).where(eq(users.email, email));
   if (dup) return { ok: false as const, error: "هذا البريد مسجل مسبقاً" };
-  await db.insert(users).values({ companyId: s.companyId, name: input.name.trim(), email, passwordHash: await hashPassword(input.password), role: input.role, personId: input.role === "field" ? input.personId : null });
+  await db.insert(users).values({ companyId: s.companyId, name: input.name.trim(), email, passwordHash: await hashPassword(input.password), role, extraRoles: extra, personId: role === "field" ? input.personId : null });
   return { ok: true as const };
 }
 export async function createUserAction(_p: FormState, fd: FormData): Promise<FormState> {
-  const r = await createUser({ name: String(fd.get("name")), email: String(fd.get("email")), password: String(fd.get("password")), role: String(fd.get("role")) as Role, personId: String(fd.get("personId") ?? "") || undefined });
+  const r = await createUser({ name: String(fd.get("name")), email: String(fd.get("email")), password: String(fd.get("password")), roles: fd.getAll("roles").map(String), personId: String(fd.get("personId") ?? "") || undefined });
   if (r.ok) revalidatePath("/hr/users");
   return r;
 }
@@ -74,17 +76,20 @@ export async function deleteUser(id: string) {
   revalidatePath("/hr/users");
   return { ok: true as const };
 }
-export async function updateUserRole(id: string, role: Role, personId?: string) {
+export async function updateUserRoles(id: string, roles: string[], personId?: string) {
   const s = await requireRole("admin");
-  if (!ROLES.includes(role)) return { ok: false as const, error: "دور غير صحيح" };
+  const n = normalizeRoles(roles);
+  if (!n.ok) return { ok: false as const, error: n.error };
+  const [role, ...extra] = n.roles;
   const u = await getUser(id);
   if (!u) return { ok: false as const, error: "المستخدم غير موجود" };
   if (role === "field" && (!personId || !(await personInCompany(s.companyId, personId)))) return { ok: false as const, error: "الحساب الميداني يحتاج شخصاً من الموظفين والمرشدين" };
   if (u.role === "admin" && role !== "admin" && u.active && (await otherActiveAdmins(s.companyId, id)) === 0) return { ok: false as const, error: "لازم يبقى مدير فعّال واحد على الأقل" };
-  await db.update(users).set({ role, personId: role === "field" ? personId! : null }).where(and(eq(users.id, id), eq(users.companyId, s.companyId)));
+  await db.update(users).set({ role, extraRoles: extra, personId: role === "field" ? personId! : null }).where(and(eq(users.id, id), eq(users.companyId, s.companyId)));
   revalidatePath("/hr/users");
   return { ok: true as const };
 }
+export async function updateUserRole(id: string, role: Role, personId?: string) { return updateUserRoles(id, [role], personId); }
 export async function resetUserPassword(id: string, newPw: string) {
   const s = await requireRole("admin");
   if (newPw.length < 8) return { ok: false as const, error: "كلمة المرور 8 أحرف على الأقل" };
@@ -92,7 +97,7 @@ export async function resetUserPassword(id: string, newPw: string) {
   return r.length ? { ok: true as const } : { ok: false as const, error: "المستخدم غير موجود" };
 }
 export async function updateUserRoleAction(id: string, _p: FormState, fd: FormData): Promise<FormState> {
-  return updateUserRole(id, String(fd.get("role")) as Role, String(fd.get("personId") ?? "") || undefined);
+  return updateUserRoles(id, fd.getAll("roles").map(String), String(fd.get("personId") ?? "") || undefined);
 }
 export async function resetUserPasswordAction(id: string, _p: FormState, fd: FormData): Promise<FormState> {
   return resetUserPassword(id, String(fd.get("password")));

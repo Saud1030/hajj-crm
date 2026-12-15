@@ -9,7 +9,7 @@ export async function loginAction(_p: FormState, fd: FormData): Promise<FormStat
   const r = await checkStaffLogin(String(fd.get("email") ?? ""), String(fd.get("password") ?? ""), await clientIp());
   if (!r.ok) return r;
   const u = r.user;
-  await setSessionCookie({ userId: u.id, companyId: u.companyId, role: u.role, name: u.name });
+  await setSessionCookie({ userId: u.id, companyId: u.companyId, role: u.role, roles: [u.role, ...(u.extraRoles ?? [])], name: u.name });
   redirect("/");
 }
 export async function forgotAction(_p: FormState, fd: FormData): Promise<FormState> {

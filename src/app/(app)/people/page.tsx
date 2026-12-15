@@ -1,3 +1,4 @@
+import { hasRole } from "@/lib/roles";
 import Link from "next/link";
 import { Page, Card, Table, Badge } from "@/components/ui";
 import Thumb from "@/components/Thumb";
@@ -10,7 +11,7 @@ import { searchPeople, createPersonAction, deleteSelectedPeopleForm } from "./ac
 export default async function PeoplePage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
   const rows = await searchPeople({ q: sp.q, kind: sp.kind, status: sp.status, city: sp.city });
-  const isAdmin = (await getSession())?.role === "admin";
+  const sess = await getSession(); const isAdmin = !!sess && hasRole(sess, "admin");
   const qs = new URLSearchParams(Object.entries(sp).filter(([, v]) => v) as [string, string][]).toString();
   return (
     <Page title="الموظفون" actions={<a href={`/api/export/people?${qs}`} className="rounded-lg border border-[#3b4a7a] px-4 py-2 text-[#3b4a7a]">تصدير Excel</a>}>

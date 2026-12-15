@@ -4,7 +4,7 @@ import Image from "next/image";
 import SidebarGroup from "./SidebarGroup";
 import LangToggle from "./LangToggle";
 import { getLang } from "@/lib/i18n/lang";
-import { canSeeHref, type Role } from "@/lib/roles";
+import { canSeeHref, type RoleSet } from "@/lib/roles";
 
 const LOGOUT = "#logout";
 export const MENU: { label: string; href?: string; children?: { label: string; href: string }[] }[] = [
@@ -96,7 +96,7 @@ export const MENU: { label: string; href?: string; children?: { label: string; h
   ] },
 ];
 
-export default async function Sidebar({ role }: { role: Role }) {
+export default async function Sidebar({ role }: { role: RoleSet }) {
   const lang = await getLang();
   const item = "block rounded-lg px-4 py-2.5 hover:bg-white/10";
   return (

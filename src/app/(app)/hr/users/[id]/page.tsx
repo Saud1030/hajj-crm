@@ -1,9 +1,10 @@
 import { notFound } from "next/navigation";
-import { Page, Card, Field, SelectField, Badge } from "@/components/ui";
+import { Page, Card, Field, Badge } from "@/components/ui";
+import RolePicker from "@/components/RolePicker";
 import ActionForm from "@/components/ActionForm";
 import PersonSelect from "@/components/PersonSelect";
 import DeleteUserButton from "@/components/DeleteUserButton";
-import { ROLES, ROLE_LABEL, ROLE_HINT, type Role } from "@/lib/roles";
+import { ROLE_LABEL, ROLE_HINT, type Role } from "@/lib/roles";
 import { getSession } from "@/lib/session";
 import { getUser, updateUserRoleAction, resetUserPasswordAction, deleteUser, setUserActive } from "../actions";
 
@@ -19,7 +20,7 @@ export default async function UserPage({ params }: { params: Promise<{ id: strin
       <Card title="بيانات المستخدم">
         <Row k="الاسم" v={u.name} />
         <Row k="البريد" v={<span dir="ltr">{u.email}</span>} />
-        <Row k="الدور" v={`${ROLE_LABEL[u.role as Role] ?? u.role} — ${ROLE_HINT[u.role as Role] ?? ""}`} />
+        <Row k="الأدوار" v={<ul className="grid gap-1">{[u.role, ...(u.extraRoles ?? [])].map((r) => <li key={r}><b>{ROLE_LABEL[r as Role] ?? r}</b> — <span className="text-gray-600">{ROLE_HINT[r as Role] ?? ""}</span></li>)}</ul>} />
         <Row k="الحالة" v={u.active ? <Badge tone="green">فعّال</Badge> : <Badge tone="gray">موقوف</Badge>} />
         <Row k="تاريخ الإنشاء" v={new Date(u.createdAt).toLocaleString("en-GB")} />
         <Row k="كلمة المرور" v="مشفّرة ولا يمكن عرضها، تقدر تعيّن كلمة جديدة من الأسفل" />
@@ -33,9 +34,9 @@ export default async function UserPage({ params }: { params: Promise<{ id: strin
       </Card>
       {!mine && (
         <>
-          <Card title="تغيير الدور">
+          <Card title="تغيير الأدوار">
             <ActionForm action={updateUserRoleAction.bind(null, id)} resetOnSuccess={false}>
-              <SelectField label="الدور" name="role" required defaultValue={u.role} options={ROLES.map((r) => ({ value: r, label: ROLE_LABEL[r] }))} />
+              <RolePicker defaults={[u.role, ...(u.extraRoles ?? [])]} />
               <PersonSelect required={false} label="الشخص (للحساب الميداني فقط)" />
             </ActionForm>
           </Card>

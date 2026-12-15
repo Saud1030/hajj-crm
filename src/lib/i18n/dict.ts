@@ -259,6 +259,12 @@ export const EN: Record<string, string> = {
   "حذف المشروع نهائياً؟ تُحذف تعييناته ويُفك ارتباطه بالمتقدمين والمصروفات.": "Delete the project permanently? Its assignments are removed and it is unlinked from applicants and expenses.",
   "حذف المتقدم نهائياً مع مواعيده ومقابلاته ورسائله؟ لا يمكن التراجع.": "Delete the applicant permanently with their appointments, interviews and messages? This cannot be undone.",
   "تقدر تنشئ أكثر من رابط شغّال بنفس الوقت.": "You can have several active links at the same time.",
+  "الأدوار (تقدر تختار أكثر من دور)": "Roles (you can pick more than one)",
+  "الحساب الميداني ما يجمع مع أدوار ثانية، والمدير يشمل كل الصلاحيات.": "A field account cannot be combined with other roles; admin includes every permission.",
+  "تغيير الأدوار": "Change roles",
+  "الأدوار": "Roles",
+  "اختر دوراً واحداً على الأقل": "Pick at least one role",
+  "الحساب الميداني لا يجمع مع أدوار ثانية": "A field account cannot be combined with other roles",
 };
 
 /** Patterns for strings built from dynamic parts. Return null for no match. */

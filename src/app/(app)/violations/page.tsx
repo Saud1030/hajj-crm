@@ -1,3 +1,4 @@
+import { hasRole } from "@/lib/roles";
 import { Page, Card, Field, SelectField, Table } from "@/components/ui";
 import ActionForm from "@/components/ActionForm";
 import PersonSelect from "@/components/PersonSelect";
@@ -18,7 +19,7 @@ export default async function Violations() {
           <Field label="قيمة الجزاء (فارغ = المبلغ الافتراضي)" name="penaltyAmount" type="number" />
         </ActionForm>
       </Card>
-      <Table head={["الاسم", "التاريخ", "النوع", "الوصف", "الجزاء", ""]} rows={rows.map((v) => [v.personName, v.date, v.fineTypeName ?? "—", v.description, v.penaltyAmount, s?.role === "admin" ? <form key="d" action={deleteViolation.bind(null, v.id)}><button className="text-red-700 underline">حذف</button></form> : ""])} />
+      <Table head={["الاسم", "التاريخ", "النوع", "الوصف", "الجزاء", ""]} rows={rows.map((v) => [v.personName, v.date, v.fineTypeName ?? "—", v.description, v.penaltyAmount, (!!s && hasRole(s, "admin")) ? <form key="d" action={deleteViolation.bind(null, v.id)}><button className="text-red-700 underline">حذف</button></form> : ""])} />
     </Page>
   );
 }

@@ -13,6 +13,7 @@ export const users = pgTable("users", {
   passwordHash: text("password_hash").notNull(),
   name: text("name").notNull(),
   role: text("role").$type<Role>().notNull(),
+  extraRoles: text("extra_roles").array().$type<Role[]>().notNull().default([]),
   personId: uuid("person_id"),
   active: boolean("active").notNull().default(true),
   resetRequestedAt: timestamp("reset_requested_at", { withTimezone: true }),

@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 
 import type { Role } from "./roles";
 export type { Role };
-export type SessionUser = { userId: string; companyId: string; role: Role; name: string };
+export type SessionUser = { userId: string; companyId: string; role: Role; roles?: Role[]; name: string };
 
 const COOKIE = "hajj_session";
 const key = () => {
@@ -31,6 +31,6 @@ export async function getSession(): Promise<SessionUser | null> {
   if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, key());
-    return { userId: payload.userId as string, companyId: payload.companyId as string, role: payload.role as Role, name: payload.name as string };
+    return { userId: payload.userId as string, companyId: payload.companyId as string, role: payload.role as Role, roles: Array.isArray(payload.roles) ? (payload.roles as Role[]) : undefined, name: payload.name as string };
   } catch { return null; }
 }

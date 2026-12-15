@@ -2,13 +2,13 @@ import Link from "next/link";
 import { Page } from "@/components/ui";
 import Stars from "@/components/Stars";
 import { getSession } from "@/lib/session";
-import { canAccess, type Module } from "@/lib/roles";
+import { canAccess, rolesOf, type Module } from "@/lib/roles";
 import { dashboardStats } from "./dashboard-stats";
 import { companyAverage } from "./evaluations/actions";
 
 export default async function Dashboard() {
   const [s, sess] = await Promise.all([dashboardStats(), getSession()]);
-  const ev = sess && canAccess(sess.role, "hr", "r") ? await companyAverage() : null;
+  const ev = sess && canAccess(rolesOf(sess), "hr", "r") ? await companyAverage() : null;
   const cards: { label: string; value: React.ReactNode; color: string; href: string; module: Module }[] = [
     { label: "الموظفون", value: s.employees, color: "text-[#3b4a7a]", href: "/people?kind=employee", module: "hr" },
     { label: "المرشدون", value: s.guides, color: "text-[#3b4a7a]", href: "/people?kind=guide", module: "hr" },
@@ -23,7 +23,7 @@ export default async function Dashboard() {
         {cards.map((c) => {
           const body = <><div className="text-sm text-gray-500">{c.label}</div><div className={`mt-1 text-3xl font-semibold ${c.color}`}>{c.value}</div></>;
           const cls = "block rounded-xl bg-white p-5 shadow-sm";
-          return sess && canAccess(sess.role, c.module, "r")
+          return sess && canAccess(rolesOf(sess), c.module, "r")
             ? <Link key={c.label} href={c.href} className={`${cls} transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#3b4a7a]`}>{body}</Link>
             : <div key={c.label} className={cls}>{body}</div>;
         })}

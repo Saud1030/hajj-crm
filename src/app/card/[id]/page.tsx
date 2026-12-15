@@ -7,7 +7,7 @@ import { getSession } from "@/lib/session";
 import { statusLabel } from "@/lib/recruitment";
 import IdCard from "@/components/IdCard";
 import PunchButton from "@/components/PunchButton";
-import { canAccess } from "@/lib/roles";
+import { canAccess, rolesOf } from "@/lib/roles";
 import CardActions from "@/components/CardActions";
 import InterviewBox from "@/components/InterviewBox";
 import { getMyInterview } from "@/lib/selfbook";
@@ -66,7 +66,7 @@ export default async function CardPage({ params, searchParams }: { params: Promi
             <Row k="الجنسية" v={staff.nationality} />
             <Row k="الحالة" v={statusLabel(staff.status, c.kind)} />
             <Row k="تاريخ التسجيل" v={new Date(staff.createdAt).toLocaleDateString("en-GB")} />
-            {staff.personId && canAccess(s!.role, "attendance", "w") && <PunchButton cardId={id} />}
+            {staff.personId && canAccess(rolesOf(s!), "attendance", "w") && <PunchButton cardId={id} />}
             <div className="pt-2 text-sm"><Link href={`/recruitment/applicant/${id}`} className="text-[#3b4a7a] underline">فتح ملف المرشح</Link>{staff.personId && <> · <Link href={`/people/${staff.personId}`} className="text-[#3b4a7a] underline">ملف الموظف</Link></>}</div>
           </section>
         )}
