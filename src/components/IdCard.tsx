@@ -29,7 +29,7 @@ export default function IdCard({ c, qr, domId }: { c: CardData; qr: string; domI
         </dl>
       )}
       <footer className="flex items-center justify-between border-t border-dashed px-5 py-4">
-        <p className="max-w-[10rem] text-xs text-gray-500">امسح الرمز للتحقق من صحة البطاقة<br />mhryd.com</p>
+        <p className="max-w-[10rem] text-xs text-gray-500">امسح الرمز للتحقق من صحة البطاقة</p>
         <div className="h-[84px] w-[84px] [&>svg]:h-full [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: qr }} />
       </footer>
     </article>
