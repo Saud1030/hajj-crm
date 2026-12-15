@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll } from "vitest";
 import { eq } from "drizzle-orm";
 import { makeTestDb, seedCompany } from "./testdb";
 import { db } from "@/db";
-import { applicants, people, projects, projectAssignments, departments, vehicles, attendance } from "@/db/schema";
+import { applicants, people, projects, projectAssignments, departments, vehicles, attendance, locations } from "@/db/schema";
 import { punchByCard } from "./cardpunch";
 import { getCard } from "./card";
 
@@ -35,6 +35,21 @@ describe("card details and attendance by QR scan", () => {
     expect(rows[0]).toMatchObject({ projectId, location: "منى" });
     expect(rows[0].checkOut).not.toBeNull();
     expect(await punchByCard(a, cardId, "", new Date("2026-12-09T14:00:00Z"))).toMatchObject({ ok: true, action: "in" });
+  });
+  it("scan position is saved on the map and becomes the attendance location", async () => {
+    await db.delete(attendance).where(eq(attendance.personId, personId));
+    const pt = { lat: 21.42251, lng: 39.82621, accuracy: 12 };
+    expect(await punchByCard(a, cardId, "", new Date("2026-12-10T05:00:00Z"), pt)).toMatchObject({ ok: true, action: "in" });
+    expect(await punchByCard(a, cardId, "", new Date("2026-12-10T13:00:00Z"), pt)).toMatchObject({ ok: true, action: "out" });
+    const [row] = await db.select().from(attendance).where(eq(attendance.personId, personId));
+    expect(row.location).toBe("GPS 21.423, 39.826");
+    expect((await db.select().from(locations).where(eq(locations.personId, personId))).map((l) => l.source).sort()).toEqual(["checkin", "checkout"]);
+    // a typed place name wins, and a bad position never blocks the punch
+    await db.delete(attendance).where(eq(attendance.personId, personId));
+    await punchByCard(a, cardId, "مكتب منى", new Date("2026-12-11T05:00:00Z"), pt);
+    expect((await db.select().from(attendance).where(eq(attendance.personId, personId)))[0].location).toBe("مكتب منى");
+    await punchByCard(a, cardId, "", new Date("2026-12-11T13:00:00Z"), { lat: 999, lng: 0 });
+    expect((await punchByCard(a, cardId, "", new Date("2026-12-11T14:00:00Z"), { lat: NaN, lng: NaN })).ok).toBe(true);
   });
   it("rejects other company, not-yet-employee, bad ids, and ended cards", async () => {
     expect((await punchByCard(b, cardId)).ok).toBe(false);
