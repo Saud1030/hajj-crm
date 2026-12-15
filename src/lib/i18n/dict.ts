@@ -265,6 +265,9 @@ export const EN: Record<string, string> = {
   "الأدوار": "Roles",
   "اختر دوراً واحداً على الأقل": "Pick at least one role",
   "الحساب الميداني لا يجمع مع أدوار ثانية": "A field account cannot be combined with other roles",
+  "المشروع (اختياري: يقتصر على العاملين فيه)": "Project (optional: only those working on it)",
+  "حفظ وإرسال": "Save and send",
+  "إرسال للجميع فوراً بعد الحفظ": "Send to everyone right after saving",
 };
 
 /** Patterns for strings built from dynamic parts. Return null for no match. */

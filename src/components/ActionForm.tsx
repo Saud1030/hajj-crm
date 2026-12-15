@@ -1,7 +1,7 @@
 "use client";
 import { useActionState, useRef, useEffect } from "react";
 
-export type FormState = { ok: boolean; error?: string; cardId?: string } | null;
+export type FormState = { ok: boolean; error?: string; cardId?: string; note?: string } | null;
 
 export default function ActionForm({
   action, children, submitLabel = "حفظ", resetOnSuccess = true, className = "", successMessage = "تم الحفظ",
@@ -17,7 +17,7 @@ export default function ActionForm({
       {children}
       <div className="sm:col-span-2 flex items-center gap-3">
         <button disabled={pending} className="rounded-lg bg-[#3b4a7a] px-5 py-2 text-white disabled:opacity-60">{pending ? "جارٍ الحفظ..." : submitLabel}</button>
-        {state?.ok && <span className="text-green-700 text-sm">{successMessage}</span>}
+        {state?.ok && <span className="text-green-700 text-sm">{state.note ?? successMessage}</span>}
         {state && !state.ok && <span className="text-red-700 text-sm">{state.error}</span>}
       </div>
     </form>
