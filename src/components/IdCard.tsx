@@ -7,7 +7,7 @@ export default function IdCard({ c, qr, domId }: { c: CardData; qr: string; domI
   return (
     <article id={domId} className="overflow-hidden rounded-3xl bg-white ring-1 ring-black/10 print:break-inside-avoid">
       <header className="flex items-center justify-between bg-[#260b14] px-5 py-4 text-white">
-        <Image src="/logo.png" alt="مايتي هاندز" width={44} height={38} className="h-auto w-11 rounded bg-white p-1" />
+        <Image src="/logo.png" alt="مايتي هاندز" width={56} height={48} className="h-auto w-14" />
         <div className="text-left"><p className="text-xs text-[#fc950a]">بطاقة تعريف</p><p className="text-sm font-semibold">موسم الحج</p></div>
       </header>
       <div className="h-1.5 bg-[#fc950a]" />
