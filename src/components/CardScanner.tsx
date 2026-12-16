@@ -43,7 +43,13 @@ export default function CardScanner() {
           timer = setTimeout(tick, 220);
         };
         tick();
-      } catch { setErr("تعذّر تشغيل الكاميرا. اسمح للموقع باستخدام الكاميرا (يحتاج اتصال آمن https)."); }
+      } catch (e) {
+        const n = (e as { name?: string })?.name;
+        setErr(n === "NotAllowedError" ? "الكاميرا ممنوعة لهذا الموقع. اضغط على أيقونة القفل بجانب رابط الموقع، اسمح بالكاميرا، ثم حدّث الصفحة."
+          : n === "NotFoundError" || n === "OverconstrainedError" ? "ما لقيت كاميرا في هذا الجهاز. افتح الصفحة من الجوال."
+          : n === "NotReadableError" ? "الكاميرا مستخدمة من تطبيق ثاني. أغلقه وحدّث الصفحة."
+          : "تعذّر تشغيل الكاميرا. تأكد أن الصفحة مفتوحة من متصفح الجوال العادي (Safari أو Chrome) وليس من داخل تطبيق مثل واتساب.");
+      }
     })();
     return () => { stop = true; clearTimeout(timer); stream?.getTracks().forEach((t) => t.stop()); };
   }, []);
