@@ -7,7 +7,7 @@ import { attendance, people, projects, projectAssignments, partnerCompanies } fr
 import { requireRole, requireAccess } from "@/lib/guard";
 import { personInCompany, projectInCompany, NO_PERSON } from "@/lib/ownership";
 import type { FormState } from "@/components/ActionForm";
-import { loadAttendanceRules, saveAttendanceRules, lateMinutes } from "@/lib/lateness";
+import { loadAttendanceRules, saveAttendanceRules, lateMinutes, loadProjectRules, saveProjectRules, rulesFor } from "@/lib/lateness";
 
 export async function recordAttendance(i: { personId: string; projectId?: string; workDate: string; checkIn: string; checkOut?: string; location?: string }) {
   const s = await requireAccess("attendance", "w");
@@ -26,7 +26,7 @@ export async function listAttendance(f: { date?: string; from?: string; to?: str
   if (f.from) conds.push(gte(attendance.workDate, f.from));
   if (f.to) conds.push(lte(attendance.workDate, f.to));
   if (f.projectId) conds.push(eq(attendance.projectId, f.projectId));
-  return db.select({ id: attendance.id, workDate: attendance.workDate, checkIn: attendance.checkIn, checkOut: attendance.checkOut, location: attendance.location, personName: people.fullName, projectName: projects.name })
+  return db.select({ id: attendance.id, projectId: attendance.projectId, workDate: attendance.workDate, checkIn: attendance.checkIn, checkOut: attendance.checkOut, location: attendance.location, personName: people.fullName, projectName: projects.name })
     .from(attendance).innerJoin(people, eq(people.id, attendance.personId)).leftJoin(projects, eq(projects.id, attendance.projectId))
     .where(and(...conds)).orderBy(desc(attendance.checkIn));
 }
@@ -87,7 +87,8 @@ const hm = (d: Date | null) => (d ? new Intl.DateTimeFormat("en-GB", { timeZone:
 export async function exportAttendanceXlsx(f: { from: string; to?: string }): Promise<Buffer> {
   const to = f.to || f.from;
   if (!DAY.test(f.from) || !DAY.test(to) || to < f.from) throw new Error("تاريخ غير صحيح");
-  const rules = await loadAttendanceRules((await requireAccess("attendance", "r")).companyId);
+  const cid = (await requireAccess("attendance", "r")).companyId;
+  const base = await loadAttendanceRules(cid), byProject = await loadProjectRules(cid, base);
   const rows = (await listAttendance({ from: f.from, to })).sort((a, b) => a.workDate.localeCompare(b.workDate) || +(a.checkIn ?? 0) - +(b.checkIn ?? 0));
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet("الحضور", { views: [{ rightToLeft: true, state: "frozen", ySplit: 1 }] });
@@ -96,13 +97,22 @@ export async function exportAttendanceXlsx(f: { from: string; to?: string }): Pr
     { header: "الموقع", key: "location", width: 26 }, { header: "الحضور", key: "in", width: 10 }, { header: "الانصراف", key: "out", width: 10 }, { header: "المدة (ساعة)", key: "hours", width: 13 }, { header: "التأخير (دقيقة)", key: "late", width: 15 },
   ];
   ws.getRow(1).font = { bold: true };
-  for (const r of rows) { const late = lateMinutes(r.checkIn, rules); const row = ws.addRow({ date: r.workDate, name: r.personName, project: r.projectName ?? "", location: r.location ?? "", in: hm(r.checkIn), out: hm(r.checkOut), hours: r.checkIn && r.checkOut ? Math.round((+r.checkOut - +r.checkIn) / 36000) / 100 : "", late: late || "" }); if (late) row.font = { color: { argb: "FFB91C1C" } }; }
+  for (const r of rows) { const late = lateMinutes(r.checkIn, rulesFor(base, byProject, r.projectId)); const row = ws.addRow({ date: r.workDate, name: r.personName, project: r.projectName ?? "", location: r.location ?? "", in: hm(r.checkIn), out: hm(r.checkOut), hours: r.checkIn && r.checkOut ? Math.round((+r.checkOut - +r.checkIn) / 36000) / 100 : "", late: late || "" }); if (late) row.font = { color: { argb: "FFB91C1C" } }; }
   return Buffer.from(await wb.xlsx.writeBuffer());
 }
 
 export async function getAttendanceRules() {
   const s = await requireAccess("attendance", "r");
-  return loadAttendanceRules(s.companyId);
+  const base = await loadAttendanceRules(s.companyId);
+  return { base, byProject: await loadProjectRules(s.companyId, base) };
+}
+/** Plain form action: sets (or, with the clear button, removes) one project's own work start time. */
+export async function saveProjectRulesForm(projectId: string, fd: FormData): Promise<void> {
+  const s = await requireAccess("attendance", "w");
+  if (!(await projectInCompany(s.companyId, projectId))) return;
+  const clear = fd.get("clear") !== null;
+  await saveProjectRules(s.companyId, projectId, clear ? null : { start: String(fd.get("start") ?? ""), graceMin: Number(fd.get("grace") || 0) });
+  revalidatePath("/attendance");
 }
 export async function saveAttendanceRulesAction(_p: FormState, fd: FormData): Promise<FormState> {
   const s = await requireAccess("attendance", "w");

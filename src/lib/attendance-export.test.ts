@@ -61,3 +61,23 @@ describe("lateness", () => {
     expect((await saveAttendanceRules(a, { start: "08:00", graceMin: -1 })).ok).toBe(false);
   });
 });
+
+import { loadProjectRules, saveProjectRules, rulesFor } from "@/lib/lateness";
+import { projects } from "@/db/schema";
+describe("per-project work start", () => {
+  it("project time overrides the company default, clears back, stays inside its company", async () => {
+    const [p] = await db.insert(projects).values({ companyId: a, name: "عرفات" }).returning();
+    const base = { start: "08:00", graceMin: 5 };
+    expect(rulesFor(base, await loadProjectRules(a, base), p.id)).toEqual(base);
+    expect((await saveProjectRules(a, p.id, { start: "06:30", graceMin: 0 })).ok).toBe(true);
+    const by = await loadProjectRules(a, base);
+    expect(rulesFor(base, by, p.id)).toEqual({ start: "06:30", graceMin: 0 });
+    expect(lateMinutes(new Date("2026-12-10T03:45:00Z"), rulesFor(base, by, p.id))).toBe(15); // 06:45 vs 06:30
+    expect(rulesFor(base, by, null)).toEqual(base);
+    expect(await loadProjectRules(b, base)).toEqual({});
+    expect((await saveProjectRules(a, p.id, { start: "99:99", graceMin: 0 })).ok).toBe(false);
+    expect((await saveProjectRules(a, "bad", null)).ok).toBe(false);
+    await saveProjectRules(a, p.id, null);
+    expect(await loadProjectRules(a, base)).toEqual({});
+  });
+});

@@ -282,6 +282,10 @@ export const EN: Record<string, string> = {
   "أمس": "Yesterday",
   "قبل أمس": "Day before yesterday",
   "التأخير (دقيقة)": "Late (min)",
+  "وقت دوام خاص لكل مشروع (اتركه فاضي ليتبع الوقت العام)": "Own work start per project (leave empty to follow the general time)",
+  "استخدام الوقت العام": "Use general time",
+  "خاص بهذا المشروع": "Specific to this project",
+  "مهلة بالدقائق": "Grace minutes",
 };
 
 /** Patterns for strings built from dynamic parts. Return null for no match. */
