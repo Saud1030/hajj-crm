@@ -1,5 +1,6 @@
 "use server";
-import { and, eq, desc } from "drizzle-orm";
+import { and, eq, desc, gte, lte } from "drizzle-orm";
+import ExcelJS from "exceljs";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { attendance, people, projects, projectAssignments, partnerCompanies } from "@/db/schema";
@@ -17,10 +18,12 @@ export async function recordAttendance(i: { personId: string; projectId?: string
   await db.insert(attendance).values({ companyId: s.companyId, personId: i.personId, projectId: i.projectId || null, workDate: i.workDate, checkIn: inT, checkOut: outT, location: i.location || null });
   return { ok: true as const };
 }
-export async function listAttendance(f: { date?: string; projectId?: string } = {}) {
+export async function listAttendance(f: { date?: string; from?: string; to?: string; projectId?: string } = {}) {
   const s = await requireAccess("attendance", "r");
   const conds = [eq(attendance.companyId, s.companyId)];
   if (f.date) conds.push(eq(attendance.workDate, f.date));
+  if (f.from) conds.push(gte(attendance.workDate, f.from));
+  if (f.to) conds.push(lte(attendance.workDate, f.to));
   if (f.projectId) conds.push(eq(attendance.projectId, f.projectId));
   return db.select({ id: attendance.id, workDate: attendance.workDate, checkIn: attendance.checkIn, checkOut: attendance.checkOut, location: attendance.location, personName: people.fullName, projectName: projects.name })
     .from(attendance).innerJoin(people, eq(people.id, attendance.personId)).leftJoin(projects, eq(projects.id, attendance.projectId))
@@ -75,4 +78,22 @@ export async function locationSummary(date: string) {
   const m = new Map<string, number>();
   for (const r of rows) { const k = r.location || r.projectName || "غير محدد"; m.set(k, (m.get(k) ?? 0) + 1); }
   return [...m].map(([location, count]) => ({ location, count })).sort((a, b) => b.count - a.count);
+}
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const hm = (d: Date | null) => (d ? new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Riyadh", hour: "2-digit", minute: "2-digit", hour12: false }).format(d) : "");
+/** Excel of attendance for a day or a date range (one row per punch, oldest day first). */
+export async function exportAttendanceXlsx(f: { from: string; to?: string }): Promise<Buffer> {
+  const to = f.to || f.from;
+  if (!DAY.test(f.from) || !DAY.test(to) || to < f.from) throw new Error("تاريخ غير صحيح");
+  const rows = (await listAttendance({ from: f.from, to })).sort((a, b) => a.workDate.localeCompare(b.workDate) || +(a.checkIn ?? 0) - +(b.checkIn ?? 0));
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet("الحضور", { views: [{ rightToLeft: true, state: "frozen", ySplit: 1 }] });
+  ws.columns = [
+    { header: "التاريخ", key: "date", width: 13 }, { header: "الاسم", key: "name", width: 28 }, { header: "المشروع", key: "project", width: 20 },
+    { header: "الموقع", key: "location", width: 26 }, { header: "الحضور", key: "in", width: 10 }, { header: "الانصراف", key: "out", width: 10 }, { header: "المدة (ساعة)", key: "hours", width: 13 },
+  ];
+  ws.getRow(1).font = { bold: true };
+  for (const r of rows) ws.addRow({ date: r.workDate, name: r.personName, project: r.projectName ?? "", location: r.location ?? "", in: hm(r.checkIn), out: hm(r.checkOut), hours: r.checkIn && r.checkOut ? Math.round((+r.checkOut - +r.checkIn) / 36000) / 100 : "" });
+  return Buffer.from(await wb.xlsx.writeBuffer());
 }

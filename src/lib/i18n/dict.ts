@@ -270,6 +270,9 @@ export const EN: Record<string, string> = {
   "إرسال للجميع فوراً بعد الحفظ": "Send to everyone right after saving",
   "اسم الموقع (اختياري، وإلا يُسجَّل موقعك من الجوال)": "Place name (optional, otherwise your phone location is recorded)",
   "جارٍ التسجيل...": "Recording...",
+  "تصدير من": "Export from",
+  "تصدير فترة Excel": "Export range to Excel",
+  "تصدير يوم": "Export day",
 };
 
 /** Patterns for strings built from dynamic parts. Return null for no match. */
