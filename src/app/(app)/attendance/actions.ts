@@ -7,6 +7,7 @@ import { attendance, people, projects, projectAssignments, partnerCompanies } fr
 import { requireRole, requireAccess } from "@/lib/guard";
 import { personInCompany, projectInCompany, NO_PERSON } from "@/lib/ownership";
 import type { FormState } from "@/components/ActionForm";
+import { loadAttendanceRules, saveAttendanceRules, lateMinutes } from "@/lib/lateness";
 
 export async function recordAttendance(i: { personId: string; projectId?: string; workDate: string; checkIn: string; checkOut?: string; location?: string }) {
   const s = await requireAccess("attendance", "w");
@@ -86,14 +87,26 @@ const hm = (d: Date | null) => (d ? new Intl.DateTimeFormat("en-GB", { timeZone:
 export async function exportAttendanceXlsx(f: { from: string; to?: string }): Promise<Buffer> {
   const to = f.to || f.from;
   if (!DAY.test(f.from) || !DAY.test(to) || to < f.from) throw new Error("تاريخ غير صحيح");
+  const rules = await loadAttendanceRules((await requireAccess("attendance", "r")).companyId);
   const rows = (await listAttendance({ from: f.from, to })).sort((a, b) => a.workDate.localeCompare(b.workDate) || +(a.checkIn ?? 0) - +(b.checkIn ?? 0));
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet("الحضور", { views: [{ rightToLeft: true, state: "frozen", ySplit: 1 }] });
   ws.columns = [
     { header: "التاريخ", key: "date", width: 13 }, { header: "الاسم", key: "name", width: 28 }, { header: "المشروع", key: "project", width: 20 },
-    { header: "الموقع", key: "location", width: 26 }, { header: "الحضور", key: "in", width: 10 }, { header: "الانصراف", key: "out", width: 10 }, { header: "المدة (ساعة)", key: "hours", width: 13 },
+    { header: "الموقع", key: "location", width: 26 }, { header: "الحضور", key: "in", width: 10 }, { header: "الانصراف", key: "out", width: 10 }, { header: "المدة (ساعة)", key: "hours", width: 13 }, { header: "التأخير (دقيقة)", key: "late", width: 15 },
   ];
   ws.getRow(1).font = { bold: true };
-  for (const r of rows) ws.addRow({ date: r.workDate, name: r.personName, project: r.projectName ?? "", location: r.location ?? "", in: hm(r.checkIn), out: hm(r.checkOut), hours: r.checkIn && r.checkOut ? Math.round((+r.checkOut - +r.checkIn) / 36000) / 100 : "" });
+  for (const r of rows) { const late = lateMinutes(r.checkIn, rules); const row = ws.addRow({ date: r.workDate, name: r.personName, project: r.projectName ?? "", location: r.location ?? "", in: hm(r.checkIn), out: hm(r.checkOut), hours: r.checkIn && r.checkOut ? Math.round((+r.checkOut - +r.checkIn) / 36000) / 100 : "", late: late || "" }); if (late) row.font = { color: { argb: "FFB91C1C" } }; }
   return Buffer.from(await wb.xlsx.writeBuffer());
+}
+
+export async function getAttendanceRules() {
+  const s = await requireAccess("attendance", "r");
+  return loadAttendanceRules(s.companyId);
+}
+export async function saveAttendanceRulesAction(_p: FormState, fd: FormData): Promise<FormState> {
+  const s = await requireAccess("attendance", "w");
+  const r = await saveAttendanceRules(s.companyId, { start: String(fd.get("start") ?? ""), graceMin: Number(fd.get("grace") || 0) });
+  if (r.ok) revalidatePath("/attendance");
+  return r;
 }

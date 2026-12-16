@@ -273,6 +273,15 @@ export const EN: Record<string, string> = {
   "تصدير من": "Export from",
   "تصدير فترة Excel": "Export range to Excel",
   "تصدير يوم": "Export day",
+  "وقت الدوام والتأخير": "Work start and lateness",
+  "بداية الدوام": "Work start time",
+  "مهلة بالدقائق قبل احتساب التأخير": "Grace minutes before counting as late",
+  "عرض يوم آخر": "View another day",
+  "التأخير": "Lateness",
+  "اليوم": "Today",
+  "أمس": "Yesterday",
+  "قبل أمس": "Day before yesterday",
+  "التأخير (دقيقة)": "Late (min)",
 };
 
 /** Patterns for strings built from dynamic parts. Return null for no match. */

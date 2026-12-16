@@ -27,7 +27,7 @@ describe("attendance excel export", () => {
     setSessionOverride(s(a));
     const day = await read(await exportAttendanceXlsx({ from: "2026-12-10" }));
     expect(day).toHaveLength(1);
-    expect(day[0].slice(1)).toEqual(["2026-12-10", "أحمد", "", "منى", "08:00", "16:30", 8.5]);
+    expect(day[0].slice(1)).toEqual(["2026-12-10", "أحمد", "", "منى", "08:00", "16:30", 8.5, ""]);
     const range = await read(await exportAttendanceXlsx({ from: "2026-12-10", to: "2026-12-11" }));
     expect(range.map((r) => r[1])).toEqual(["2026-12-10", "2026-12-11"]);
     expect(range.some((r) => r[2] === "غريب")).toBe(false);
@@ -38,5 +38,26 @@ describe("attendance excel export", () => {
     await expect(exportAttendanceXlsx({ from: "2026-12-11", to: "2026-12-10" })).rejects.toThrow();
     setSessionOverride(null);
     await expect(exportAttendanceXlsx({ from: "2026-12-10" })).rejects.toThrow();
+  });
+});
+
+import { lateMinutes, lastThreeDays, saveAttendanceRules, loadAttendanceRules } from "@/lib/lateness";
+describe("lateness", () => {
+  const rules = { start: "08:00", graceMin: 10 };
+  it("red only after start plus grace, measured in Riyadh time", () => {
+    expect(lateMinutes(new Date("2026-12-10T05:00:00Z"), rules)).toBe(0); // 08:00
+    expect(lateMinutes(new Date("2026-12-10T05:10:00Z"), rules)).toBe(0); // 08:10 within grace
+    expect(lateMinutes(new Date("2026-12-10T05:25:00Z"), rules)).toBe(25); // 08:25
+    expect(lateMinutes(new Date("2026-12-10T04:30:00Z"), rules)).toBe(0); // early
+    expect(lateMinutes(null, rules)).toBe(0);
+  });
+  it("last three days incl. month change; rules saved per company with default", async () => {
+    expect(lastThreeDays("2026-12-01")).toEqual(["2026-12-01", "2026-11-30", "2026-11-29"]);
+    expect(await loadAttendanceRules(a)).toEqual({ start: "08:00", graceMin: 0 });
+    expect((await saveAttendanceRules(a, { start: "07:30", graceMin: 15 })).ok).toBe(true);
+    expect(await loadAttendanceRules(a)).toEqual({ start: "07:30", graceMin: 15 });
+    expect(await loadAttendanceRules(b)).toEqual({ start: "08:00", graceMin: 0 });
+    expect((await saveAttendanceRules(a, { start: "25:00", graceMin: 0 })).ok).toBe(false);
+    expect((await saveAttendanceRules(a, { start: "08:00", graceMin: -1 })).ok).toBe(false);
   });
 });
